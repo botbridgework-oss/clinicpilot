@@ -1,0 +1,13 @@
+# Used when building backend/Dockerfile from the repository root.
+**/node_modules
+**/dist
+**/target
+**/*.log
+frontend
+docs
+deploy
+.git
+# Secrets never go into an image.
+**/.env
+**/.env.*
+**/local-env.ps1

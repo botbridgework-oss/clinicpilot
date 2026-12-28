@@ -1,0 +1,86 @@
+spring:
+  application:
+    name: clinicpilot
+
+  # The API connects as a login user that is a member of clinicpilot_app and
+  # does not own the tables, so row-level security applies to it.
+  datasource:
+    url: ${CLINICPILOT_DB_URL}
+    username: ${CLINICPILOT_DB_USER}
+    password: ${CLINICPILOT_DB_PASSWORD}
+
+  # Flyway connects separately as the schema owner, which may change tables
+  # and is exempt from row-level security.
+  flyway:
+    # Stated explicitly: Flyway opens its own connection as the owner. It cannot
+    # derive one from the application's pool, which is wrapped for tenant tagging.
+    url: ${spring.datasource.url}
+    user: ${CLINICPILOT_DB_OWNER_USER}
+    password: ${CLINICPILOT_DB_OWNER_PASSWORD}
+    locations: classpath:db/migration
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+# Only the health endpoint is reachable over HTTP, and without details unless
+# a profile says otherwise.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+clinicpilot:
+  jwt:
+    # At least 32 bytes. Signs the access tokens (HS256).
+    secret: ${CLINICPILOT_JWT_SECRET}
+    access-token-ttl: 60m
+  phone:
+    # Accept the unreachable +91 00000 xxxxx range used by demo and test data.
+    allow-test-range: false
+  login:
+    max-failed-attempts: 5
+    lock-duration: 15m
+
+  # WhatsApp messages (confirmations, reminders, follow-ups).
+  #   disabled  nothing is queued or sent (default)
+  #   mock      for local demos: messages are simulated and never leave this machine
+  #   meta      Meta WhatsApp Cloud API; needs the WHATSAPP_* variables below
+  # Credentials are read from the environment only and are never sent to the browser.
+  # Each variable is also accepted with a CLINICPILOT_ prefix (the older name).
+  whatsapp:
+    provider: ${WHATSAPP_PROVIDER:${CLINICPILOT_WHATSAPP_PROVIDER:disabled}}
+    reminder-lead: 24h
+    follow-up-send-time: "10:00"
+    max-attempts: 4
+    batch-size: 20
+    interrupted-after: 10m
+    poll-interval: 60s
+    templates:
+      # Must match the names and language code approved in WhatsApp Manager.
+      confirmation: ${WHATSAPP_TEMPLATE_CONFIRMATION:appointment_confirmation}
+      reminder: ${WHATSAPP_TEMPLATE_REMINDER:appointment_reminder}
+      follow-up: ${WHATSAPP_TEMPLATE_FOLLOW_UP:follow_up_reminder}
+      language: ${WHATSAPP_TEMPLATE_LANGUAGE:en}
+    meta:
+      api-base-url: https://graph.facebook.com
+      api-version: ${WHATSAPP_API_VERSION:${CLINICPILOT_WHATSAPP_API_VERSION:}}
+      phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:${CLINICPILOT_WHATSAPP_PHONE_NUMBER_ID:}}
+      access-token: ${WHATSAPP_ACCESS_TOKEN:${CLINICPILOT_WHATSAPP_ACCESS_TOKEN:}}
+      app-secret: ${WHATSAPP_APP_SECRET:${CLINICPILOT_WHATSAPP_APP_SECRET:}}
+      webhook-verify-token: ${WHATSAPP_WEBHOOK_VERIFY_TOKEN:${CLINICPILOT_WHATSAPP_WEBHOOK_VERIFY_TOKEN:}}
+      # Optional. When set, webhook calls about any other account are ignored
+      # and the templates are checked at startup.
+      business-account-id: ${WHATSAPP_BUSINESS_ACCOUNT_ID:}
+      # Optional TEST MODE. When set, every message is sent to this number
+      # (with country code, e.g. +919812345678) instead of the patient's.
+      test-recipient: ${WHATSAPP_TEST_RECIPIENT:}

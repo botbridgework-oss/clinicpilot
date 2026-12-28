@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+*.log
+
+# Local secrets: never commit credentials.
+.env
+.env.*
+!.env.example
+local-env.ps1
+application-secrets.yml
+application-secrets.properties
+application-*-secrets.yml
+application-*-secrets.properties

@@ -1,0 +1,64 @@
+# Local profile: run the backend on this machine against the Supabase
+# PostgreSQL database. Holds no secrets; every credential comes from the
+# environment (see backend/local-env.example.ps1).
+#
+#   SUPABASE_DB_HOST       e.g. db.<project-ref>.supabase.co
+#   SUPABASE_DB_PORT       5432 (direct connection or session pooler)
+#   SUPABASE_DB_NAME       postgres
+#   SUPABASE_DB_USER       schema owner (postgres); Flyway migrates as this user
+#   SUPABASE_DB_PASSWORD
+#
+# Optional:
+#   SUPABASE_DB_APP_USER / SUPABASE_DB_APP_PASSWORD
+#       The login the API itself uses. It should be a member of clinicpilot_app
+#       that owns no tables, so row-level security applies to it. When unset,
+#       the API falls back to SUPABASE_DB_USER, which bypasses row-level
+#       security: acceptable for a first connection test only.
+#   CLINICPILOT_FLYWAY_ENABLED
+#       false by default, so starting the backend never changes the database.
+#       Set to true to let Flyway apply database/migrations.
+#
+# Do not use Supabase's transaction pooler (port 6543): the API keeps the
+# current clinic in a session variable, which needs a session-level connection.
+spring:
+  datasource:
+    url: jdbc:postgresql://${SUPABASE_DB_HOST}:${SUPABASE_DB_PORT:5432}/${SUPABASE_DB_NAME:postgres}?sslmode=require
+    username: ${SUPABASE_DB_APP_USER:${SUPABASE_DB_USER}}
+    password: ${SUPABASE_DB_APP_PASSWORD:${SUPABASE_DB_PASSWORD}}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: clinicpilot-supabase
+      # Supabase allows few connections; a development backend needs very few.
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      keepalive-time: 120000
+
+  flyway:
+    enabled: ${CLINICPILOT_FLYWAY_ENABLED:false}
+    user: ${SUPABASE_DB_USER}
+    password: ${SUPABASE_DB_PASSWORD}
+    locations: classpath:db/migration
+    # Never wipe the schema, and never adopt tables Flyway did not create: if
+    # the schema has tables but no migration history, Flyway stops with an
+    # error instead of guessing.
+    clean-disabled: true
+    baseline-on-migrate: false
+    out-of-order: false
+
+  jpa:
+    # Selects Hibernate's PostgreSQL dialect.
+    database: postgresql
+    hibernate:
+      # Compare the entities with the tables and fail on a mismatch. Never
+      # creates, alters or drops anything.
+      ddl-auto: validate
+
+management:
+  endpoint:
+    health:
+      # Local only: show which user is connected, whether TLS is on, and
+      # whether row-level security applies.
+      show-details: always

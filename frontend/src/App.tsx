@@ -1,0 +1,81 @@
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+
+import { useAuth } from '@/hooks/useAuth'
+import { AppLayout } from '@/layouts/AppLayout'
+import { canOpen } from '@/lib/navigation'
+import { AppointmentsPage } from '@/pages/AppointmentsPage'
+import { BookAppointmentPage } from '@/pages/BookAppointmentPage'
+import { ClinicSettingsPage } from '@/pages/ClinicSettingsPage'
+import { DashboardPage } from '@/pages/DashboardPage'
+import { LoginPage } from '@/pages/LoginPage'
+import { MessagesPage } from '@/pages/MessagesPage'
+import { PatientDetailsPage } from '@/pages/PatientDetailsPage'
+import { PatientEditPage, PatientRegisterPage } from '@/pages/PatientFormPage'
+import { PatientListPage } from '@/pages/PatientListPage'
+import { PrescriptionPage, VisitPrescriptionPage } from '@/pages/PrescriptionPage'
+import { QrRegistrationPage } from '@/pages/QrRegistrationPage'
+import { QueuePage } from '@/pages/QueuePage'
+import { SelfRegistrationPage } from '@/pages/SelfRegistrationPage'
+import { ReportsPage } from '@/pages/ReportsPage'
+import { StaffPage } from '@/pages/StaffPage'
+import { WorkingHoursPage } from '@/pages/WorkingHoursPage'
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      {/* Public: what a patient's phone opens from the clinic's QR code. */}
+      <Route path="/register/:token" element={<SelfRegistrationPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="/queue" element={<QueuePage />} />
+          <Route path="/appointments" element={<AppointmentsPage />} />
+          <Route path="/appointments/new" element={<BookAppointmentPage />} />
+          <Route path="/appointments/:appointmentId/prescription" element={<VisitPrescriptionPage />} />
+          <Route path="/prescriptions/:id" element={<PrescriptionPage />} />
+          <Route path="/patients" element={<PatientListPage />} />
+          <Route path="/patients/new" element={<PatientRegisterPage />} />
+          <Route path="/patients/qr" element={<QrRegistrationPage />} />
+          <Route path="/patients/:id" element={<PatientDetailsPage />} />
+          <Route path="/patients/:id/edit" element={<PatientEditPage />} />
+          <Route path="/messages" element={<MessagesPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route element={<RequireSettingsAccess />}>
+            <Route path="/settings/clinic" element={<ClinicSettingsPage />} />
+            <Route path="/settings/hours" element={<WorkingHoursPage />} />
+            <Route path="/settings/staff" element={<StaffPage />} />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
+
+/** Sends signed-out visitors to the login page and remembers where they were going. */
+function RequireAuth() {
+  const { user, sessionEnd } = useAuth()
+  const location = useLocation()
+  if (!user) {
+    // After an explicit sign-out the next person starts fresh; they are not
+    // sent to whatever page the previous person had open.
+    const state = sessionEnd === 'signed-out' ? null : { from: location.pathname + location.search }
+    return <Navigate to="/login" replace state={state} />
+  }
+  return <Outlet />
+}
+
+/**
+ * Settings pages are for doctors, and staff management for the clinic owner.
+ * Anyone else who types the address is
+ * taken to the dashboard; the server would refuse their changes anyway.
+ */
+function RequireSettingsAccess() {
+  const { user } = useAuth()
+  const location = useLocation()
+  if (!user || !canOpen(location.pathname, user.role, user.owner)) {
+    return <Navigate to="/" replace />
+  }
+  return <Outlet />
+}

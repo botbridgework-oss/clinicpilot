@@ -1,0 +1,12 @@
+# Demo profile: also applies database/demo/V3__demo_data.sql (two synthetic
+# clinics). Never activate this profile against a production database.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+
+clinicpilot:
+  phone:
+    allow-test-range: true
+  # Demo runs never contact WhatsApp.
+  whatsapp:
+    provider: mock

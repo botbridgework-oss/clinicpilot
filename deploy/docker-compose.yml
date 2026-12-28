@@ -1,0 +1,42 @@
+# Runs ClinicPilot (API + web) on one server, for example an AWS EC2 instance.
+#
+#   cd deploy
+#   copy .env.example to .env and fill it in       (.env is ignored by git)
+#   docker compose up -d --build
+#
+# The database is not part of this file: the API connects to your existing
+# PostgreSQL (Supabase) using the values in .env.
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: clinicpilot-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    expose:
+      - "8080"
+
+  ui:
+    build:
+      context: ../frontend
+    image: clinicpilot-ui
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      API_UPSTREAM: api:8080
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Keeps the HTTPS certificate across restarts.
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

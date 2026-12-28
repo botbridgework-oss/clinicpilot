@@ -1,0 +1,53 @@
+# Production profile (the Docker image starts with it). Holds no secrets;
+# every credential comes from the environment. See docs/aws-deployment.md.
+#
+# Required:
+#   CLINICPILOT_DB_URL             jdbc:postgresql://HOST:5432/postgres?sslmode=require
+#   CLINICPILOT_DB_USER            API login: a member of clinicpilot_app that owns no tables
+#   CLINICPILOT_DB_PASSWORD
+#   CLINICPILOT_DB_OWNER_USER      schema owner; Flyway applies new migrations as this user
+#   CLINICPILOT_DB_OWNER_PASSWORD
+#   CLINICPILOT_JWT_SECRET         at least 32 characters
+#
+# Do not use a transaction pooler (Supabase port 6543): the API keeps the
+# current clinic in a session variable, which needs a session-level connection.
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: clinicpilot
+      maximum-pool-size: ${CLINICPILOT_DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      keepalive-time: 120000
+
+  flyway:
+    # Applies migrations that are not yet in the database, in order. It never
+    # wipes the schema and never adopts tables it did not create.
+    clean-disabled: true
+    baseline-on-migrate: false
+    out-of-order: false
+
+  jpa:
+    database: postgresql
+
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+
+server:
+  port: ${PORT:8080}
+  # Finish requests in progress when the container is replaced.
+  shutdown: graceful
+  # Behind a load balancer or proxy that ends HTTPS: trust its X-Forwarded-* headers.
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+
+management:
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true

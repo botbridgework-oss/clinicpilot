@@ -1,0 +1,30 @@
+{$SITE_ADDRESS} {
+	encode gzip
+
+	# The API, including the WhatsApp webhook and the public registration endpoints.
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM}
+	}
+
+	# Used by load balancer health checks; reports status only, no details.
+	handle /actuator/health* {
+		reverse_proxy {$API_UPSTREAM}
+	}
+
+	# Everything else is the web app. Unknown paths get index.html so that
+	# links such as /register/<token> open correctly.
+	handle {
+		root * /srv
+		header X-Content-Type-Options nosniff
+		header X-Frame-Options DENY
+		header Referrer-Policy strict-origin-when-cross-origin
+
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+
+		try_files {path} /index.html
+		file_server
+	}
+}

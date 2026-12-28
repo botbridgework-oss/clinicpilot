@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 
 import { BookingSettingsCard } from '@/components/booking/BookingSettingsCard'
+import { DoctorPagesCard } from '@/components/booking/DoctorPagesCard'
 import { PageHeader } from '@/components/PageHeader'
 import { Alert, EmptyState, ErrorState } from '@/components/StateViews'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ import {
   useRegistrationLink,
   useRemoveRegistrationLink,
 } from '@/hooks/useSelfRegistration'
+import { printQrPoster } from '@/lib/qrPoster'
 import { errorMessage } from '@/services/http'
 import { getBookingSettings } from '@/services/onlineBooking'
 import { registrationUrl } from '@/services/selfRegistration'
@@ -26,34 +28,17 @@ export function isLocalOnly(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
 }
 
-/** Opens a plain page with the clinic's name and the code, and prints it. */
 function printPoster(clinicName: string, qrDataUrl: string, booking: boolean) {
-  const poster = window.open('', '_blank', 'width=600,height=800')
-  if (!poster) return
-  const doc = poster.document
-  doc.title = `${clinicName} - patient registration`
-  doc.body.style.cssText = 'font-family: system-ui, sans-serif; text-align: center; padding: 48px 24px;'
-  const heading = doc.createElement('h1')
-  heading.textContent = clinicName
-  const lead = doc.createElement('p')
-  lead.textContent = booking
-    ? 'Scan this code with your phone camera to book an appointment or register.'
-    : 'New patient? Scan this code with your phone camera to register.'
-  lead.style.fontSize = '20px'
-  const image = doc.createElement('img')
-  image.src = qrDataUrl
-  image.alt = 'Registration QR code'
-  image.style.cssText = 'width: 360px; height: 360px; margin: 24px auto; display: block;'
-  const foot = doc.createElement('p')
-  foot.textContent = booking
-    ? 'Registering at the clinic? Tell the front desk your name.'
-    : 'Then tell the front desk your name.'
-  foot.style.fontSize = '18px'
-  doc.body.append(heading, lead, image, foot)
-  image.onload = () => {
-    poster.focus()
-    poster.print()
-  }
+  printQrPoster({
+    title: `${clinicName} - patient registration`,
+    heading: clinicName,
+    lead: booking
+      ? 'Scan this code with your phone camera to book an appointment or register.'
+      : 'New patient? Scan this code with your phone camera to register.',
+    foot: booking ? 'Registering at the clinic? Tell the front desk your name.' : 'Then tell the front desk your name.',
+    qrDataUrl,
+    alt: 'Registration QR code',
+  })
 }
 
 /**
@@ -183,6 +168,9 @@ export function QrRegistrationPage() {
       </Card>
 
       {token && <BookingSettingsCard token={token} settings={bookingSettings} isOwner={isOwner} />}
+      {token && bookingSettings.data?.enabled && bookingSettings.data.listed && (
+        <DoctorPagesCard clinicName={clinic.data?.name ?? user?.clinicName ?? 'Clinic'} />
+      )}
 
       {confirming === 'replace' && (
         <ConfirmDialog

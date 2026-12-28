@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import com.clinicpilot.appointment.BookingSource;
 import com.clinicpilot.patient.Gender;
+import com.clinicpilot.staff.DoctorService.SessionDto;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -27,6 +28,12 @@ public final class OnlineBookingDtos {
     }
 
     public record PublicBookingPage(String clinicName, String clinicPhone, List<PublicDoctor> doctors) {
+    }
+
+    /** A doctor's own public page. @param bookingToken the clinic's booking link */
+    public record DoctorPage(UUID id, String fullName, String qualification, String speciality, String clinicName,
+                             String clinicPhone, String address, String city, String state, String pincode,
+                             List<SessionDto> hours, String bookingToken) {
     }
 
     /** A date with at least one free time. Taken times are not mentioned. */
@@ -94,6 +101,11 @@ public final class OnlineBookingDtos {
 
     // -- staff ----------------------------------------------------------------
 
+    /** Where one of the clinic's doctors has their page: /dr/{slug}. */
+    public record DoctorPageLink(UUID doctorId, String fullName, String slug) {
+    }
+
+    /** @param listed the clinic's doctors appear on the public "Find a doctor" page while booking is on */
     public record BookingSettings(
             boolean enabled,
 
@@ -103,7 +115,9 @@ public final class OnlineBookingDtos {
 
             @Min(value = 0, message = "Cannot be negative")
             @Max(value = 10080, message = "Must be at most 7 days")
-            int minNoticeMinutes) {
+            int minNoticeMinutes,
+
+            boolean listed) {
     }
 
     /** @param bookedName what the person typed, when it is not the patient's name on file; otherwise null */

@@ -60,6 +60,44 @@ export function bookingUrl(token: string, origin = window.location.origin): stri
 const clinicPath = (token: string) => `/api/v1/public/booking/${encodeURIComponent(token)}`
 const managePath = (token: string) => `/api/v1/public/bookings/${encodeURIComponent(token)}`
 
+/** A doctor on the public "Find a doctor" page. */
+export interface ListedDoctor {
+  id: string
+  fullName: string
+  qualification: string | null
+  speciality: string | null
+  clinicName: string
+  address: string
+  city: string
+  state: string
+  /** The doctor's own page, /dr/{slug}. */
+  slug: string
+}
+
+/** A doctor's own public page. */
+export interface DoctorPage extends Omit<ListedDoctor, 'slug'> {
+  clinicPhone: string
+  pincode: string
+  /** weekday is ISO: 1 = Monday */
+  hours: { weekday: number; startTime: string; endTime: string }[]
+  /** The clinic's booking link, which the booking itself uses. */
+  bookingToken: string
+}
+
+export function doctorPagePath(slug: string): string {
+  return `/dr/${encodeURIComponent(slug)}`
+}
+
+export function getDoctorPage(slug: string, signal?: AbortSignal): Promise<DoctorPage> {
+  return request<DoctorPage>(`/api/v1/public/doctors/${encodeURIComponent(slug)}`, { signal, anonymous: true })
+}
+
+/** @param speciality one of the server's choices, such as "dentist"; '' for all */
+export function findDoctors(text: string, speciality: string, signal?: AbortSignal): Promise<ListedDoctor[]> {
+  const query = new URLSearchParams({ q: text, speciality })
+  return request<ListedDoctor[]>(`/api/v1/public/doctors?${query}`, { signal, anonymous: true })
+}
+
 export function getBookingPage(token: string, signal?: AbortSignal): Promise<BookingPageInfo> {
   return request<BookingPageInfo>(clinicPath(token), { signal, anonymous: true })
 }
@@ -111,6 +149,8 @@ export interface BookingSettings {
   enabled: boolean
   maxDaysAhead: number
   minNoticeMinutes: number
+  /** The clinic's doctors appear on the public "Find a doctor" page while booking is on. */
+  listed: boolean
 }
 
 export interface OnlineBookingRow {
@@ -148,6 +188,16 @@ export interface BookingDesk {
   /** Upcoming online bookings, newest first. */
   bookings: OnlineBookingRow[]
   requests: ChangeRequestRow[]
+}
+
+export interface DoctorPageLink {
+  doctorId: string
+  fullName: string
+  slug: string
+}
+
+export function getDoctorPages(signal?: AbortSignal): Promise<DoctorPageLink[]> {
+  return request<DoctorPageLink[]>('/api/v1/online-booking/doctor-pages', { signal })
 }
 
 export function getBookingSettings(signal?: AbortSignal): Promise<BookingSettings> {

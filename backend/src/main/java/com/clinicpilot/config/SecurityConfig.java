@@ -52,6 +52,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/public/registration/**").permitAll()
                         // Online booking: the clinic's link, and the patient's private link to one booking.
                         .requestMatchers("/api/v1/public/booking/**", "/api/v1/public/bookings/**").permitAll()
+                        // Find a doctor, and each doctor's page: only clinics that chose to be listed.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/public/doctors", "/api/v1/public/doctors/*").permitAll()
                         // A doctor registering a new clinic has no login yet.
                         .requestMatchers("/api/v1/public/signup", "/api/v1/public/signup/**").permitAll()
                         .requestMatchers("/error").permitAll()

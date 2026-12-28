@@ -9,7 +9,7 @@ import { bookAppointment, listDoctors } from '@/services/appointments'
 import type { UserInfo } from '@/services/auth'
 import { getClinic } from '@/services/clinic'
 import { ApiError } from '@/services/http'
-import { bookingUrl, getBookingSettings, saveBookingSettings } from '@/services/onlineBooking'
+import { bookingUrl, getBookingSettings, getDoctorPages, saveBookingSettings } from '@/services/onlineBooking'
 import {
   confirmRegistrationRequest,
   createRegistrationLink,
@@ -48,6 +48,7 @@ vi.mock('@/services/appointments', async (importOriginal) => ({
 vi.mock('@/services/onlineBooking', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/onlineBooking')>()),
   getBookingSettings: vi.fn(),
+  getDoctorPages: vi.fn(),
   saveBookingSettings: vi.fn(),
 }))
 vi.mock('@/services/clinic', async (importOriginal) => ({
@@ -80,7 +81,8 @@ beforeEach(() => {
   auth.user = owner
   vi.mocked(getClinic).mockResolvedValue({ name: 'Synthetic Clinic A', demoMode: false } as Awaited<ReturnType<typeof getClinic>>)
   vi.mocked(getRegistrationClinic).mockResolvedValue({ clinicName: 'Synthetic Clinic A', bookingEnabled: false })
-  vi.mocked(getBookingSettings).mockResolvedValue({ enabled: false, maxDaysAhead: 30, minNoticeMinutes: 60 })
+  vi.mocked(getBookingSettings).mockResolvedValue({ enabled: false, maxDaysAhead: 30, minNoticeMinutes: 60, listed: false })
+  vi.mocked(getDoctorPages).mockResolvedValue([{ doctorId: 'd1', fullName: 'Dr. Test Alpha', slug: 'test-alpha' }])
   vi.mocked(listDoctors).mockResolvedValue([DOCTOR_ALPHA_TWO, DOCTOR_ALPHA])
 })
 
@@ -191,7 +193,14 @@ describe('the QR code page', () => {
     expect(await screen.findByText(bookingUrl(TOKEN))).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('How far ahead'), '14')
     await waitFor(() =>
-      expect(vi.mocked(saveBookingSettings).mock.lastCall?.[0]).toEqual({ enabled: true, maxDaysAhead: 14, minNoticeMinutes: 60 }),
+      expect(vi.mocked(saveBookingSettings).mock.lastCall?.[0]).toEqual({ enabled: true, maxDaysAhead: 14, minNoticeMinutes: 60, listed: false }),
+    )
+    await user.click(screen.getByRole('checkbox', { name: /Find a doctor/ }))
+    await waitFor(() => expect(vi.mocked(saveBookingSettings).mock.lastCall?.[0]).toMatchObject({ enabled: true, listed: true }))
+    // Listed clinics get a page and a code for each doctor.
+    expect(await screen.findByRole('img', { name: 'QR code for Dr. Test Alpha' })).toHaveAttribute(
+      'src',
+      expect.stringMatching(/\/dr\/test-alpha\?from=qr$/),
     )
   })
 

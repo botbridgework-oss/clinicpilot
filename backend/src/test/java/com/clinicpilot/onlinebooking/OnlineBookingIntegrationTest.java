@@ -443,11 +443,120 @@ class OnlineBookingIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isConflict());
     }
 
+    // -- find a doctor ---------------------------------------------------------
+
+    private ResultActions list(String token, boolean enabled, boolean listed) throws Exception {
+        return as(token, put(DESK + "/settings").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"enabled\":" + enabled + ",\"maxDaysAhead\":30,\"minNoticeMinutes\":60,\"listed\":" + listed + "}"));
+    }
+
+    private JsonNode find(String text) throws Exception {
+        return read(mockMvc.perform(get("/api/v1/public/doctors").param("q", text)));
+    }
+
+    @Test
+    void onlyClinicsThatChooseToBeListedCanBeFound() throws Exception {
+        linkFor(ownerB);
+        settings(ownerB, true, 30, 60).andExpect(status().isOk());
+        assertThat(find("")).as("booking on, but not listed").isEmpty();
+
+        list(receptionistA, true, true).andExpect(status().isForbidden());
+        list(tokenFor(DOCTOR_A2_PHONE), true, true).andExpect(status().isForbidden());
+        list(ownerA, true, true).andExpect(status().isOk()).andExpect(jsonPath("$.listed").value(true));
+        assertThat(find("").findValuesAsText("id")).contains(DOCTOR_A.toString()).doesNotContain(DOCTOR_B.toString());
+        assertThat(find("").findValuesAsText("slug")).containsExactly("test-alpha", "test-alpha-two");
+        assertThat(find("").toString()).doesNotContain(link);
+
+        list(ownerA, false, true).andExpect(status().isOk());
+        assertThat(find("")).as("booking off").isEmpty();
+    }
+
+    @Test
+    void aListedDoctorIsFoundByEveryWordTypedAndShowsNoPrivateDetails() throws Exception {
+        list(ownerA, true, true).andExpect(status().isOk());
+        ownerJdbc.update("update users set specialization = 'Dermatology', email = 'private@example.test' where id = ?",
+                DOCTOR_A);
+        ownerJdbc.update("update clinics set city = 'Nashik' where id = ?", CLINIC_A);
+
+        assertThat(find("dermat, NASHIK").findValuesAsText("id")).containsExactly(DOCTOR_A.toString());
+        assertThat(find("dermat pune")).isEmpty();
+        assertThat(find("%")).as("not a wildcard").isEmpty();
+        assertThat(find("x".repeat(5000))).isEmpty();
+        assertThat(find("nashik").toString()).doesNotContain("private@example.test").doesNotContain("+91");
+
+        ownerJdbc.update("update users set active = false where id = ?", DOCTOR_A);
+        assertThat(find("dermat")).isEmpty();
+        ownerJdbc.update("update clinics set status = 'SUSPENDED' where id = ?", CLINIC_A);
+        assertThat(find("")).isEmpty();
+    }
+
+    @Test
+    void choosingASpecialityFindsTheWaysClinicsWriteItAndNothingElse() throws Exception {
+        list(ownerA, true, true).andExpect(status().isOk());
+        // The other doctor's clinic address must not count as a speciality.
+        ownerJdbc.update("update clinics set address_line1 = '1 Dental College Road' where id = ?", CLINIC_A);
+        for (String[] written : new String[][] {{"Dental Surgery", "dentist"}, {"Orthodontics", "dentist"},
+                {"General Medicine", "general-physician"}, {"Paediatrics", "pediatrician"},
+                {"Skin and Hair", "dermatologist"}}) {
+            ownerJdbc.update("update users set specialization = ? where id = ?", written[0], DOCTOR_A);
+            for (String choice : List.of("dentist", "general-physician", "pediatrician", "dermatologist")) {
+                List<String> ids = read(mockMvc.perform(get("/api/v1/public/doctors").param("speciality", choice)))
+                        .findValuesAsText("id");
+                assertThat(ids).as(written[0] + " under " + choice)
+                        .isEqualTo(choice.equals(written[1]) ? List.of(DOCTOR_A.toString()) : List.of());
+            }
+        }
+        // Together with a search, both must match.
+        assertThat(read(mockMvc.perform(get("/api/v1/public/doctors").param("speciality", "dermatologist")
+                .param("q", "nowhere")))).isEmpty();
+        mockMvc.perform(get("/api/v1/public/doctors").param("speciality", "wizard")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aDoctorsPageLeadsToABookingAndExistsOnlyWhileTheClinicIsListed() throws Exception {
+        String page = "/api/v1/public/doctors/test-alpha";
+        mockMvc.perform(get(page)).andExpect(status().isNotFound());
+        list(ownerA, true, true).andExpect(status().isOk());
+
+        JsonNode doctor = read(mockMvc.perform(get(page)));
+        assertThat(doctor.get("id").asText()).isEqualTo(DOCTOR_A.toString());
+        assertThat(doctor.get("hours")).hasSize(7);
+        assertThat(doctor.toString()).doesNotContain(DOCTOR_A_PHONE).doesNotContain("clinicId");
+        send(PUBLIC + doctor.get("bookingToken").asText(), booking("Asha Synthetic", "0000000111", TOMORROW, "10:15"))
+                .andExpect(status().isCreated());
+
+        // A replaced clinic code does not break the doctor's printed code.
+        String replaced = linkFor(ownerA);
+        assertThat(replaced).isNotEqualTo(link);
+        assertThat(read(mockMvc.perform(get(page))).get("bookingToken").asText()).isEqualTo(replaced);
+
+        list(ownerA, true, false).andExpect(status().isOk());
+        mockMvc.perform(get(page)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/public/doctors/no-such-doctor")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void everyNewDoctorGetsAnAddressOfTheirOwn() throws Exception {
+        String[] names = {"DR. Test  Alpha", "Dr Test Alpha", "\u0921\u0949 \u0906\u0936\u093e", "Drishti O'Neil", "Test Alpha 3"};
+        String[] slugs = {"test-alpha-2", "test-alpha-3", "doctor", "drishti-o-neil", "test-alpha-3-2"};
+        for (int i = 0; i < names.length; i++) {
+            UUID id = UUID.randomUUID();
+            ownerJdbc.update("""
+                    insert into users (id, clinic_id, full_name, phone, password_hash, role)
+                    values (?, ?, ?, ?, 'x', 'DOCTOR')
+                    """, id, CLINIC_B, names[i], "+91000000090" + i);
+            assertThat(ownerJdbc.queryForObject("select slug from doctor_pages where doctor_id = ?", String.class, id))
+                    .isEqualTo(slugs[i]);
+        }
+        JsonNode own = read(as(receptionistA, get(DESK + "/doctor-pages")));
+        assertThat(own.findValuesAsText("slug")).containsExactly("test-alpha", "test-alpha-two");
+    }
+
     // -- the tables ------------------------------------------------------------
 
     @Test
     void theNewTablesAreIsolatedByClinicAndCannotBeDeletedFrom() {
-        for (String table : List.of("booking_settings", "online_bookings", "booking_change_requests")) {
+        for (String table : List.of("booking_settings", "online_bookings", "booking_change_requests", "doctor_pages")) {
             assertThat(ownerJdbc.queryForObject("select relrowsecurity from pg_class where relname = ?",
                     Boolean.class, table)).as(table).isTrue();
             assertThat(ownerJdbc.queryForObject("select has_table_privilege('clinicpilot_app', ?, 'DELETE')",

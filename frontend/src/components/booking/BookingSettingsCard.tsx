@@ -106,6 +106,24 @@ export function BookingSettingsCard({
                 </Field>
               </div>
             )}
+            {isOwner && current.enabled && (
+              <label className="flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-primary"
+                  disabled={save.isPending}
+                  checked={current.listed}
+                  onChange={(event) => save.mutate({ ...current, listed: event.target.checked })}
+                />
+                <span>
+                  <span className="block font-medium">Show our doctors on “Find a doctor”</span>
+                  <span className="block text-muted-foreground">
+                    Anyone on the internet can then see your doctors’ names, qualifications and speciality, your clinic’s
+                    name, address, phone and hours. Each doctor also gets their own booking page and QR code.
+                  </span>
+                </span>
+              </label>
+            )}
             {isOwner ? (
               <Button
                 variant={current.enabled ? 'outline' : 'default'}

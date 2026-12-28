@@ -10,18 +10,24 @@ import { cn } from '@/lib/utils'
 
 const PAGES = [
   { to: '/features', label: 'Features' },
+  { to: '/find-a-doctor', label: 'Find a doctor' },
   { to: '/contact', label: 'Contact' },
 ]
 
 /** One heartbeat, 160 wide, entering and leaving at half height. */
 const BEAT = 'M0 32h36l8-10 8 10h12l8 12 12-40 12 54 10-26h10l8-8 8 8h28'
 
-/** The default focus ring is teal, which cannot be seen on these dark bars. */
+/** The default focus ring is teal, which cannot be seen on the dark footer. */
 const FOCUS = 'rounded-md focus-visible:outline-white'
 const WHITE_BUTTON = cn(
   FOCUS,
   'inline-flex h-10 items-center justify-center gap-2 bg-white px-5 text-sm font-semibold text-[#0a4540] transition-colors hover:bg-[#c9f0e8]',
 )
+
+/** The same two for the light header. */
+const LIGHT_FOCUS = 'rounded-md'
+const TEAL_BUTTON =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover'
 
 /** The header and footer around the public pages: sign-in, registration, features and contact. */
 export function SiteLayout() {
@@ -46,10 +52,15 @@ export function SiteLayout() {
   )
 }
 
-function Brand() {
+function Brand({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/features" className={cn(FOCUS, 'flex items-center gap-3')}>
-      <span className="flex size-10 items-center justify-center rounded-xl bg-white text-[#0a4540]">
+    <Link to="/features" className={cn(light ? LIGHT_FOCUS : FOCUS, 'flex items-center gap-3')}>
+      <span
+        className={cn(
+          'flex size-10 items-center justify-center rounded-xl',
+          light ? 'bg-primary text-white' : 'bg-white text-[#0a4540]',
+        )}
+      >
         <Stethoscope className="size-6" aria-hidden="true" />
       </span>
       <span className="text-xl font-semibold tracking-tight">{COMPANY.name}</span>
@@ -63,22 +74,23 @@ function SiteHeader() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/15 bg-[#0a4540] text-white">
+    <header className="sticky top-0 z-30 border-b border-border bg-card/95 text-foreground backdrop-blur">
       <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-5 px-4 sm:px-8">
-        <Brand />
+        <Brand light />
         <HeaderPulse />
 
-        <nav aria-label="Website" className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Website" className="hidden shrink-0 items-center gap-5 md:flex lg:gap-8">
           <FeaturesMenu />
+          <HeaderLink to="/find-a-doctor" label="Find a doctor" />
           <HeaderLink to="/contact" label="Contact" />
           {user ? (
-            <Link to="/" className={WHITE_BUTTON}>
+            <Link to="/" className={TEAL_BUTTON}>
               Open dashboard
             </Link>
           ) : (
             <>
               <HeaderLink to="/login" label="Sign in" />
-              <Link to="/register-clinic" className={cn(WHITE_BUTTON, 'group')}>
+              <Link to="/register-clinic" className={cn(TEAL_BUTTON, 'group')}>
                 Register clinic
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
               </Link>
@@ -90,7 +102,7 @@ function SiteHeader() {
           type="button"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
-          className={cn(FOCUS, 'flex size-11 items-center justify-center hover:bg-white/10 md:hidden')}
+          className={cn(LIGHT_FOCUS, 'flex size-11 items-center justify-center hover:bg-muted md:hidden')}
           onClick={() => setOpen((current) => !current)}
         >
           {open ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
@@ -100,20 +112,20 @@ function SiteHeader() {
       {open && (
         <nav
           aria-label="Website menu"
-          className="absolute inset-x-0 top-full flex flex-col border-b border-white/15 bg-[#0a4540] px-4 pb-6 shadow-xl md:hidden"
+          className="absolute inset-x-0 top-full flex flex-col border-b border-border bg-card px-4 pb-6 shadow-xl md:hidden"
         >
           {[...PAGES, user ? { to: '/', label: 'Open dashboard' } : { to: '/login', label: 'Sign in' }].map((page) => (
             <Link
               key={page.to}
               to={page.to}
               onClick={() => setOpen(false)}
-              className={cn(FOCUS, 'border-b border-white/10 py-4 text-lg font-medium')}
+              className={cn(LIGHT_FOCUS, 'border-b border-border py-4 text-lg font-medium')}
             >
               {page.label}
             </Link>
           ))}
           {!user && (
-            <Link to="/register-clinic" onClick={() => setOpen(false)} className={cn(WHITE_BUTTON, 'mt-5 h-12 text-base')}>
+            <Link to="/register-clinic" onClick={() => setOpen(false)} className={cn(TEAL_BUTTON, 'mt-5 h-12 text-base')}>
               Register clinic
             </Link>
           )}
@@ -136,10 +148,10 @@ function FeaturesMenu() {
         aria-controls="features-menu"
         onClick={toggle}
         className={cn(
-          FOCUS,
+          LIGHT_FOCUS,
           'flex items-center gap-1.5 py-2 text-sm font-medium underline-offset-8 transition-colors',
-          here || open ? 'text-white' : 'text-white/75 hover:text-white',
-          here && 'underline decoration-[#5fd4bf] decoration-2',
+          here || open ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+          here && 'underline decoration-primary decoration-2',
         )}
       >
         Features
@@ -183,7 +195,7 @@ function FeaturesMenu() {
 /** Decoration: a heartbeat that draws itself between the name and the menu when a page opens. */
 function HeaderPulse() {
   return (
-    <div aria-hidden="true" className="site-pulse flex min-w-0 flex-1 items-center text-[#5fd4bf] md:invisible lg:visible">
+    <div aria-hidden="true" className="site-pulse flex min-w-0 flex-1 items-center text-primary md:invisible lg:visible">
       <span className="site-pulse-lead h-0.5 flex-1 bg-current" />
       <svg viewBox="0 0 160 64" className="h-10 w-25 shrink-0" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinejoin="round">
         <path pathLength={1} d={BEAT} className="site-pulse-beat" />
@@ -199,9 +211,9 @@ function HeaderLink({ to, label }: { to: string; label: string }) {
       to={to}
       className={({ isActive }) =>
         cn(
-          FOCUS,
+          LIGHT_FOCUS,
           'py-2 text-sm font-medium underline-offset-8 transition-colors',
-          isActive ? 'text-white underline decoration-[#5fd4bf] decoration-2' : 'text-white/75 hover:text-white',
+          isActive ? 'text-foreground underline decoration-primary decoration-2' : 'text-muted-foreground hover:text-foreground',
         )
       }
     >
@@ -235,6 +247,7 @@ function SiteFooter() {
           </div>
           <FooterColumn title="Product">
             <FooterLink to="/features">All features</FooterLink>
+            <FooterLink to="/find-a-doctor">Find a doctor</FooterLink>
             <FooterLink to="/features#how-to-start">How to start</FooterLink>
             <FooterLink to="/features#questions">Common questions</FooterLink>
           </FooterColumn>

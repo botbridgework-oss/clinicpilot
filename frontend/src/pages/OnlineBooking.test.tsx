@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { OnlineBookingPanel } from '@/components/booking/OnlineBookingPanel'
 import { formatLongDate } from '@/lib/datetime'
+import { DoctorPage, openingHours } from '@/pages/DoctorPage'
 import { ManageBookingPage } from '@/pages/ManageBookingPage'
 import { PublicBookingPage } from '@/pages/PublicBookingPage'
 import { ApiError } from '@/services/http'
@@ -13,6 +14,7 @@ import {
   getBooking,
   getBookingDesk,
   getBookingPage,
+  getDoctorPage,
   getFreeTimes,
   getFreeTimesForBooking,
   requestCancellation,
@@ -25,6 +27,7 @@ import { renderPage } from '@/test/render'
 vi.mock('@/services/onlineBooking', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/onlineBooking')>()),
   getBookingPage: vi.fn(),
+  getDoctorPage: vi.fn(),
   getFreeTimes: vi.fn(),
   bookOnline: vi.fn(),
   getBooking: vi.fn(),
@@ -126,6 +129,56 @@ describe('the public booking page', () => {
     vi.mocked(getBookingPage).mockRejectedValue(new ApiError(404, 'Not found'))
     render()
     expect(await screen.findByText('Online booking is not available')).toBeInTheDocument()
+  })
+})
+
+describe('a doctor’s own page', () => {
+  const render = () => renderPage(<DoctorPage />, { route: '/dr/test-alpha?from=qr', path: '/dr/:slug' })
+
+  it('shows the doctor and books a time with them', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getDoctorPage).mockResolvedValue({
+      ...doctors[0], qualification: 'MBBS', speciality: 'General Physician', clinicName: 'Synthetic Clinic A',
+      clinicPhone: '+910000000100', address: '1 Synthetic Street', city: 'Pune', state: 'Maharashtra', pincode: '411001',
+      hours: [], bookingToken: TOKEN,
+    })
+    vi.mocked(bookOnline).mockResolvedValue({ manageToken: 'private-1', booking: view })
+    render()
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dr. Test Alpha' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Book appointment' }))
+    expect(screen.getByText('Choose a time')).toBeInTheDocument()
+
+    // The first day is open already; another can be chosen.
+    expect(screen.getByRole('button', { name: '9:00 AM' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: formatLongDate('2027-03-17') }))
+    await user.click(screen.getByRole('button', { name: '11:30 AM' }))
+    await user.type(screen.getByLabelText(/full name/), 'Asha Synthetic')
+    await user.type(screen.getByLabelText(/Mobile number/), '9812345678')
+    await user.selectOptions(screen.getByLabelText(/Gender/), 'FEMALE')
+    await user.click(screen.getByRole('button', { name: 'Book appointment' }))
+
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/booking/private-1'))
+    expect(bookOnline).toHaveBeenCalledWith(
+      TOKEN,
+      expect.objectContaining({ doctorId: 'd1', date: '2027-03-17', time: '11:30:00', fromQr: true }),
+    )
+  })
+
+  it('says so when the page is not available', async () => {
+    vi.mocked(getDoctorPage).mockRejectedValue(new ApiError(404, 'Not found'))
+    render()
+    expect(await screen.findByText('This doctor’s page is not available')).toBeInTheDocument()
+  })
+
+  it('puts days with the same hours on one line', () => {
+    const at = (weekday: number, startTime: string, endTime: string) => ({ weekday, startTime, endTime })
+    expect(
+      openingHours([at(1, '10:00:00', '13:00:00'), at(2, '10:00:00', '13:00:00'), at(4, '10:00:00', '13:00:00')]),
+    ).toEqual([
+      { days: 'Mon–Tue', times: '10:00 AM – 1:00 PM' },
+      { days: 'Thu', times: '10:00 AM – 1:00 PM' },
+    ])
   })
 })
 

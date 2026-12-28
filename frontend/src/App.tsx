@@ -9,7 +9,9 @@ import { BookAppointmentPage } from '@/pages/BookAppointmentPage'
 import { ClinicSettingsPage } from '@/pages/ClinicSettingsPage'
 import { ContactPage } from '@/pages/ContactPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { DoctorPage } from '@/pages/DoctorPage'
 import { FeaturesPage } from '@/pages/FeaturesPage'
+import { FindDoctorPage } from '@/pages/FindDoctorPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ManageBookingPage } from '@/pages/ManageBookingPage'
 import { MessagesPage } from '@/pages/MessagesPage'
@@ -35,11 +37,13 @@ export function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register-clinic" element={<RegisterClinicPage />} />
         <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/find-a-doctor" element={<FindDoctorPage />} />
         <Route path="/contact" element={<ContactPage />} />
       </Route>
       {/* Public: what a patient's phone opens from the clinic's QR code. */}
       <Route path="/register/:token" element={<SelfRegistrationPage />} />
       {/* Public: booking on the same token, and the private page of one booking. */}
+      <Route path="/dr/:slug" element={<DoctorPage />} />
       <Route path="/book/:token" element={<PublicBookingPage />} />
       <Route path="/booking/:manageToken" element={<ManageBookingPage />} />
       <Route element={<RequireAuth />}>

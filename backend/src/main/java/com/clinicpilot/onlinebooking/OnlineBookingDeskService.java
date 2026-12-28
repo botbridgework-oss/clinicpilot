@@ -25,6 +25,7 @@ import com.clinicpilot.common.NotFoundException;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.BookingSettings;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.ChangeRequestRow;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.DeskView;
+import com.clinicpilot.onlinebooking.OnlineBookingDtos.DoctorPageLink;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.OnlineBookingRow;
 import com.clinicpilot.security.CurrentUser;
 import com.clinicpilot.security.tenant.TenantContext;
@@ -34,7 +35,7 @@ import com.clinicpilot.security.tenant.TenantContext;
 public class OnlineBookingDeskService {
 
     private static final int MAX_ROWS = 50;
-    static final BookingSettings DEFAULTS = new BookingSettings(false, 30, 60);
+    static final BookingSettings DEFAULTS = new BookingSettings(false, 30, 60, false);
 
     private final JdbcTemplate jdbc;
     private final AppointmentService appointments;
@@ -54,9 +55,11 @@ public class OnlineBookingDeskService {
     @Transactional(readOnly = true)
     public BookingSettings settings() {
         return jdbc.query("""
-                        select enabled, max_days_ahead, min_notice_minutes from booking_settings where clinic_id = ?
+                        select enabled, max_days_ahead, min_notice_minutes, listed
+                        from booking_settings where clinic_id = ?
                         """,
-                        (rs, n) -> new BookingSettings(rs.getBoolean(1), rs.getInt(2), rs.getInt(3)),
+                        (rs, n) -> new BookingSettings(rs.getBoolean(1), rs.getInt(2), rs.getInt(3),
+                                rs.getBoolean(4)),
                         TenantContext.require())
                 .stream().findFirst().orElse(DEFAULTS);
     }
@@ -68,13 +71,15 @@ public class OnlineBookingDeskService {
         }
         BookingSettings before = settings();
         jdbc.update("""
-                insert into booking_settings (clinic_id, enabled, max_days_ahead, min_notice_minutes, updated_by)
-                values (?, ?, ?, ?, ?)
+                insert into booking_settings (clinic_id, enabled, max_days_ahead, min_notice_minutes, listed,
+                                              updated_by)
+                values (?, ?, ?, ?, ?, ?)
                 on conflict (clinic_id) do update
                 set enabled = excluded.enabled, max_days_ahead = excluded.max_days_ahead,
-                    min_notice_minutes = excluded.min_notice_minutes, updated_by = excluded.updated_by
+                    min_notice_minutes = excluded.min_notice_minutes, listed = excluded.listed,
+                    updated_by = excluded.updated_by
                 """, TenantContext.require(), settings.enabled(), settings.maxDaysAhead(),
-                settings.minNoticeMinutes(), user.userId());
+                settings.minNoticeMinutes(), settings.listed(), user.userId());
         if (!before.equals(settings)) {
             audit.record(user.userId(), "ONLINE_BOOKING_SETTINGS_CHANGED", "CLINIC", TenantContext.require(),
                     describe(before), describe(settings));
@@ -82,9 +87,21 @@ public class OnlineBookingDeskService {
         return settings;
     }
 
+    /** The clinic's doctors and their page addresses. The pages open only while the clinic is listed. */
+    @Transactional(readOnly = true)
+    public List<DoctorPageLink> doctorPages() {
+        return jdbc.query("""
+                select u.id, u.full_name, p.slug from doctor_pages p
+                join users u on u.clinic_id = p.clinic_id and u.id = p.doctor_id
+                where p.clinic_id = ? and u.role = 'DOCTOR' and u.active and u.deleted_at is null
+                order by lower(u.full_name), u.id
+                """, (rs, n) -> new DoctorPageLink(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)),
+                TenantContext.require());
+    }
+
     private static Map<String, Object> describe(BookingSettings settings) {
         return Map.of("enabled", settings.enabled(), "maxDaysAhead", settings.maxDaysAhead(),
-                "minNoticeMinutes", settings.minNoticeMinutes());
+                "minNoticeMinutes", settings.minNoticeMinutes(), "listed", settings.listed());
     }
 
     // -- the front desk -------------------------------------------------------

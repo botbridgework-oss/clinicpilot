@@ -43,6 +43,7 @@ import com.clinicpilot.onlinebooking.OnlineBookingDtos.BookingView;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.CancelBookingRequest;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.ChangeView;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.Confirmation;
+import com.clinicpilot.onlinebooking.OnlineBookingDtos.DoctorPage;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.FreeDay;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.OnlineBookingRequest;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.PublicBookingPage;
@@ -51,6 +52,7 @@ import com.clinicpilot.onlinebooking.OnlineBookingDtos.RescheduleBookingRequest;
 import com.clinicpilot.patient.PatientService;
 import com.clinicpilot.security.tenant.TenantContext;
 import com.clinicpilot.staff.DoctorService;
+import com.clinicpilot.staff.DoctorService.SessionDto;
 import com.clinicpilot.staff.SlotGrid;
 
 /**
@@ -114,6 +116,18 @@ public class PublicBookingService {
                     .map(doctor -> new PublicDoctor(doctor.id(), doctor.fullName(), doctor.specialization()))
                     .toList());
         });
+    }
+
+    /** A doctor's own page, for clinics that chose to be listed. */
+    public DoctorPage doctorPage(String slug) {
+        return jdbc.query("select * from public_doctor_page(?)", (rs, n) -> {
+            UUID doctorId = rs.getObject("doctor_id", UUID.class);
+            List<SessionDto> hours = inClinic(rs.getObject("clinic_id", UUID.class), () -> doctors.getSchedule(doctorId));
+            return new DoctorPage(doctorId, rs.getString("doctor_name"), rs.getString("qualification"),
+                    rs.getString("speciality"), rs.getString("clinic_name"), rs.getString("clinic_phone"),
+                    rs.getString("address"), rs.getString("city"), rs.getString("state"), rs.getString("pincode"),
+                    hours, rs.getString("booking_token"));
+        }, slug).stream().findFirst().orElseThrow(() -> new NotFoundException("This doctor's page is not available"));
     }
 
     public List<FreeDay> freeTimes(String token, UUID doctorId) {

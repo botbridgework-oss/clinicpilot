@@ -1,5 +1,6 @@
 package com.clinicpilot.onlinebooking;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.BookingSettings;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.DeskView;
+import com.clinicpilot.onlinebooking.OnlineBookingDtos.DoctorPageLink;
 import com.clinicpilot.security.CurrentUser;
 
 import jakarta.validation.Valid;
@@ -44,6 +46,11 @@ public class OnlineBookingController {
     @PreAuthorize("hasRole('DOCTOR')")
     public BookingSettings change(@Valid @RequestBody BookingSettings settings, @AuthenticationPrincipal Jwt jwt) {
         return service.change(settings, CurrentUser.from(jwt));
+    }
+
+    @GetMapping("/doctor-pages")
+    public List<DoctorPageLink> doctorPages() {
+        return service.doctorPages();
     }
 
     /** Upcoming online bookings, newest first, and the change requests waiting for an answer. */

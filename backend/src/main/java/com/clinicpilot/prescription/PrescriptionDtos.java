@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -48,6 +50,11 @@ public final class PrescriptionDtos {
             @Size(max = 1000, message = "Diagnosis must be at most 1000 characters") String diagnosis,
             @Size(max = 2000, message = "Advice must be at most 2000 characters") String advice,
             LocalDate followUpDate,
+            @Size(max = 500, message = "Follow-up instructions must be at most 500 characters")
+            String followUpInstructions,
+            @Min(value = 0, message = "Choose when to remind the patient")
+            @Max(value = 2, message = "Choose when to remind the patient")
+            Integer followUpReminderDays,
             @NotNull(message = "Medicines are required (the list may be empty)")
             @Size(max = PrescriptionRules.MAX_ITEMS, message = "A prescription can have at most 30 medicines")
             List<@Valid ItemRequest> items) {
@@ -82,6 +89,8 @@ public final class PrescriptionDtos {
             String diagnosis,
             String advice,
             LocalDate followUpDate,
+            String followUpInstructions,
+            Integer followUpReminderDays,
             List<ItemResponse> items,
             Instant signedAt,
             Instant createdAt,

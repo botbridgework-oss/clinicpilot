@@ -8,6 +8,8 @@ export function useReport(params: ReportParams) {
     queryKey: ['reports', 'summary', params],
     queryFn: ({ signal }) => getReport(params, signal),
     placeholderData: keepPreviousData,
+    // Visits, recalls and messages all feed the report, so read it afresh each time it is opened.
+    staleTime: 0,
   })
 }
 

@@ -192,6 +192,7 @@ function Section({ title, emptyText, appointments, today, showDoctor, actions }:
                 busyId={actions.busyId}
                 onAction={actions.onAction}
                 onBilling={actions.onBilling}
+                onFollowUp={actions.onFollowUp}
               />
             ))}
           </ul>

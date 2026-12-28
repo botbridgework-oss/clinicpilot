@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { StatusBadge } from '@/components/appointments/StatusBadge'
+import { OnlineBookingPanel } from '@/components/booking/OnlineBookingPanel'
 import { useNotices } from '@/components/NotificationBell'
 import { PageHeader } from '@/components/PageHeader'
 import { ErrorState } from '@/components/StateViews'
@@ -85,6 +86,8 @@ export function DashboardPage() {
           ))}
         </ul>
       )}
+
+      <OnlineBookingPanel doctorId={doctorId} />
 
       {/* Today's numbers */}
       {report.isPending ? (

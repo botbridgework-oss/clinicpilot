@@ -49,6 +49,7 @@ function makeReport(params: ReportParams, overrides: Partial<Report> = {}): Repo
     doctorId: params.doctorId ?? null,
     appointments: { total: 17, completed: 11, cancelled: 3, noShow: 2 },
     newPatients: 6,
+    recalls: { due: 23, reminded: 19, booked: 14, completed: 9, closedWithoutVisit: 4, conversionPercent: 39 },
     revenueVisible: true,
     revenue: { billed: 8730, collected: 6145.5, pending: 2584.5, collectedByMode: { CASH: 2145.5, UPI: 4000, CARD: 0 } },
     daily: days.map((date, index) => ({
@@ -105,6 +106,29 @@ describe('ReportsPage', () => {
     expect(tile('Amount collected')).toHaveTextContent('₹6,145.50')
     expect(tile('Amount collected')).toHaveTextContent('Cash ₹2,145.50 · UPI ₹4,000')
     expect(tile('Pending payments')).toHaveTextContent('₹2,584.50')
+  })
+
+  it('shows how the follow-ups due in the period turned out', async () => {
+    serve()
+    renderReports()
+
+    expect(await screen.findByRole('heading', { name: 'Patient recall' })).toBeInTheDocument()
+    expect(screen.getByText(/^23 follow-ups due in this period/)).toBeInTheDocument()
+    expect(tile('Recall conversion')).toHaveTextContent('39%')
+    expect(tile('Recall conversion')).toHaveTextContent('9 of 23 came back')
+    expect(tile('Reminders sent')).toHaveTextContent('19')
+    expect(tile('Appointments booked')).toHaveTextContent('14')
+    expect(tile('Completed follow-ups')).toHaveTextContent('9')
+    expect(tile('Completed follow-ups')).toHaveTextContent('plus 4 closed without a visit')
+  })
+
+  it('shows no conversion rate when no follow-ups were due', async () => {
+    serve({ recalls: { due: 0, reminded: 0, booked: 0, completed: 0, closedWithoutVisit: 0, conversionPercent: null } })
+    renderReports()
+
+    expect(await screen.findByText('No follow-ups were due in this period.')).toBeInTheDocument()
+    expect(tile('Recall conversion')).toHaveTextContent('–')
+    expect(tile('Recall conversion')).not.toHaveTextContent('%')
   })
 
   it('shows whatever the server returns, not fixed numbers', async () => {
@@ -236,6 +260,7 @@ describe('ReportsPage', () => {
       makeReport(params, {
         appointments: { total: 0, completed: 0, cancelled: 0, noShow: 0 },
         newPatients: 0,
+        recalls: { due: 0, reminded: 0, booked: 0, completed: 0, closedWithoutVisit: 0, conversionPercent: null },
         revenue: { billed: 0, collected: 0, pending: 0, collectedByMode: { CASH: 0, UPI: 0, CARD: 0 } },
         daily: [{ date: params.from, appointments: 0, completed: 0, cancelled: 0, noShow: 0, billed: 0, collected: 0 }],
         monthly: months(params.to),

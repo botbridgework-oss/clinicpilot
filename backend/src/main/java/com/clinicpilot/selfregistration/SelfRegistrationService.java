@@ -119,7 +119,10 @@ public class SelfRegistrationService {
 
     /** The clinic a token belongs to, for the heading of the form. 404 for anything else. */
     public PublicClinic clinicFor(String token) {
-        return new PublicClinic(find(token).name());
+        ClinicRef clinic = find(token);
+        boolean booking = TenantContext.callAs(clinic.id(), () -> !jdbc.queryForList(
+                "select 1 from booking_settings where clinic_id = ? and enabled", clinic.id()).isEmpty());
+        return new PublicClinic(clinic.name(), booking);
     }
 
     /** Saves what the patient entered as a request for the clinic's staff to confirm. */
@@ -249,7 +252,8 @@ public class SelfRegistrationService {
     public record LinkResponse(boolean enabled, String token) {
     }
 
-    public record PublicClinic(String clinicName) {
+    /** @param bookingEnabled the same link can also be used to book an appointment */
+    public record PublicClinic(String clinicName, boolean bookingEnabled) {
     }
 
     public record RequestResponse(UUID id, String fullName, String phone, String gender, LocalDate dateOfBirth,

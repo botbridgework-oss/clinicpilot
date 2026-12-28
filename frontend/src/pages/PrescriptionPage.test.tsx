@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -56,6 +56,8 @@ function prescription(overrides: Partial<Prescription> = {}): Prescription {
     diagnosis: null,
     advice: null,
     followUpDate: null,
+    followUpInstructions: null,
+    followUpReminderDays: null,
     items: [],
     signedAt: null,
     createdAt: '2027-03-15T04:40:00Z',
@@ -73,6 +75,8 @@ const filled = prescription({
   diagnosis: 'Viral fever',
   advice: 'Rest and plenty of fluids.',
   followUpDate: '2027-03-22',
+  followUpInstructions: 'Bring the blood test report.',
+  followUpReminderDays: 2,
   items: [
     { medicineName: 'Synthetic Medicine 1', dosage: '500 mg', frequency: '1-0-1', duration: '5 days', instructions: 'After food' },
     { medicineName: 'Synthetic Medicine 2', dosage: '10 ml', frequency: '0-0-1', duration: '3 days', instructions: null },
@@ -198,6 +202,8 @@ describe('writing a prescription', () => {
         diagnosis: 'Viral fever',
         advice: null,
         followUpDate: null,
+        followUpInstructions: null,
+        followUpReminderDays: null,
         items: [
           { medicineName: 'Synthetic Medicine 1', dosage: '500 mg', frequency: '1-0-1', duration: '5 days', instructions: 'After food' },
           { medicineName: 'Synthetic Medicine 2', dosage: '10 ml', frequency: null, duration: null, instructions: null },
@@ -223,6 +229,61 @@ describe('writing a prescription', () => {
     await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1))
     expect(saveMock.mock.calls[0][1].version).toBe(3)
     expect(saveMock.mock.calls[0][1].items.map((item) => item.medicineName)).toEqual(['Synthetic Medicine 2'])
+  })
+
+  it('shows the follow-up date, instructions and reminder only when a follow-up is required', async () => {
+    getMock.mockResolvedValue(prescription())
+    saveMock.mockImplementation(async (_id, content) => prescription({ ...content, version: 1 }))
+    const user = userEvent.setup()
+
+    renderEditor()
+
+    expect(await screen.findByRole('radio', { name: 'No' })).toBeChecked()
+    expect(screen.queryByLabelText('Follow-up date')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Follow-up instructions/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Remind the patient')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: 'Yes' }))
+    expect(screen.getByLabelText('Remind the patient')).toHaveValue('1')
+
+    // Required, but no date yet: nothing is sent.
+    await user.type(screen.getByLabelText(/Follow-up instructions/), 'Bring the blood test report.')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText(/Choose the follow-up date/)).toBeInTheDocument()
+    expect(saveMock).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Follow-up date'), { target: { value: '2027-03-22' } })
+    await user.selectOptions(screen.getByLabelText('Remind the patient'), '2')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+
+    await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1))
+    expect(saveMock.mock.calls[0][1]).toMatchObject({
+      followUpDate: '2027-03-22',
+      followUpInstructions: 'Bring the blood test report.',
+      followUpReminderDays: 2,
+    })
+  })
+
+  it('loads the saved follow-up details and clears them when the follow-up is set to No', async () => {
+    getMock.mockResolvedValue(filled)
+    saveMock.mockResolvedValue({ ...filled, version: 4, followUpDate: null })
+    const user = userEvent.setup()
+
+    renderEditor()
+
+    expect(await screen.findByRole('radio', { name: 'Yes' })).toBeChecked()
+    expect(screen.getByLabelText(/Follow-up instructions/)).toHaveValue('Bring the blood test report.')
+    expect(screen.getByLabelText('Remind the patient')).toHaveValue('2')
+
+    await user.click(screen.getByRole('radio', { name: 'No' }))
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+
+    await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1))
+    expect(saveMock.mock.calls[0][1]).toMatchObject({
+      followUpDate: null,
+      followUpInstructions: null,
+      followUpReminderDays: null,
+    })
   })
 
   it('will not save a medicine row that has details but no name', async () => {
@@ -480,6 +541,8 @@ describe('draft form rules', () => {
       diagnosis: 'Viral fever',
       advice: null,
       followUpDate: null,
+      followUpInstructions: null,
+      followUpReminderDays: null,
       items: [{ medicineName: 'Synthetic Medicine 1', dosage: null, frequency: null, duration: null, instructions: null }],
     })
   })

@@ -85,9 +85,9 @@ public class AppointmentController {
 
     @PostMapping("/appointments/{id}/complete")
     public AppointmentResponse complete(@PathVariable("id") UUID id,
-                                        @RequestBody(required = false) CompleteRequest request,
+                                        @Valid @RequestBody(required = false) CompleteRequest request,
                                         @AuthenticationPrincipal Jwt jwt) {
-        return appointmentService.complete(id, request == null ? null : request.followUpDate(),
+        return appointmentService.complete(id, request == null ? null : request.followUp(),
                 CurrentUser.from(jwt));
     }
 

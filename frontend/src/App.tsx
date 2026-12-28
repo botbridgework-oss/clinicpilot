@@ -8,13 +8,16 @@ import { BookAppointmentPage } from '@/pages/BookAppointmentPage'
 import { ClinicSettingsPage } from '@/pages/ClinicSettingsPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { ManageBookingPage } from '@/pages/ManageBookingPage'
 import { MessagesPage } from '@/pages/MessagesPage'
 import { PatientDetailsPage } from '@/pages/PatientDetailsPage'
 import { PatientEditPage, PatientRegisterPage } from '@/pages/PatientFormPage'
 import { PatientListPage } from '@/pages/PatientListPage'
 import { PrescriptionPage, VisitPrescriptionPage } from '@/pages/PrescriptionPage'
+import { PublicBookingPage } from '@/pages/PublicBookingPage'
 import { QrRegistrationPage } from '@/pages/QrRegistrationPage'
 import { QueuePage } from '@/pages/QueuePage'
+import { RecallsPage } from '@/pages/RecallsPage'
 import { SelfRegistrationPage } from '@/pages/SelfRegistrationPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { StaffPage } from '@/pages/StaffPage'
@@ -26,6 +29,9 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       {/* Public: what a patient's phone opens from the clinic's QR code. */}
       <Route path="/register/:token" element={<SelfRegistrationPage />} />
+      {/* Public: booking on the same token, and the private page of one booking. */}
+      <Route path="/book/:token" element={<PublicBookingPage />} />
+      <Route path="/booking/:manageToken" element={<ManageBookingPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
@@ -39,6 +45,7 @@ export function App() {
           <Route path="/patients/qr" element={<QrRegistrationPage />} />
           <Route path="/patients/:id" element={<PatientDetailsPage />} />
           <Route path="/patients/:id/edit" element={<PatientEditPage />} />
+          <Route path="/recalls" element={<RecallsPage />} />
           <Route path="/messages" element={<MessagesPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route element={<RequireSettingsAccess />}>

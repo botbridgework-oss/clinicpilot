@@ -71,8 +71,14 @@ export function rejectRegistrationRequest(id: string): Promise<void> {
 
 // -- the public form (no sign-in) -------------------------------------------
 
-export function getRegistrationClinic(token: string, signal?: AbortSignal): Promise<{ clinicName: string }> {
-  return request<{ clinicName: string }>(`/api/v1/public/registration/${encodeURIComponent(token)}`, {
+export interface RegistrationClinic {
+  clinicName: string
+  /** The same link can also be used to book an appointment. */
+  bookingEnabled: boolean
+}
+
+export function getRegistrationClinic(token: string, signal?: AbortSignal): Promise<RegistrationClinic> {
+  return request<RegistrationClinic>(`/api/v1/public/registration/${encodeURIComponent(token)}`, {
     signal,
     anonymous: true,
   })

@@ -49,6 +49,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/webhooks/whatsapp").permitAll()
                         // The form behind a clinic's QR code; the token in the path is the key.
                         .requestMatchers("/api/v1/public/registration/**").permitAll()
+                        // Online booking: the clinic's link, and the patient's private link to one booking.
+                        .requestMatchers("/api/v1/public/booking/**", "/api/v1/public/bookings/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Liveness and database connection check. Details are
                         // shown only where management.endpoint.health.show-details allows.

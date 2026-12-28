@@ -3,6 +3,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { BillingDialog } from '@/components/appointments/BillingDialog'
 import { CancelDialog } from '@/components/appointments/CancelDialog'
 import { CompleteDialog } from '@/components/appointments/CompleteDialog'
+import { FollowUpDialog } from '@/components/appointments/FollowUpDialog'
 import { Alert } from '@/components/StateViews'
 import { useAppointmentAction } from '@/hooks/useAppointments'
 import { errorMessage } from '@/services/http'
@@ -23,6 +24,8 @@ export function useAppointmentActions() {
   const [failure, setFailure] = useState<string | null>(null)
   const [billing, setBilling] = useState<Appointment | null>(null)
   const closeBilling = useCallback(() => setBilling(null), [])
+  const [followUp, setFollowUp] = useState<Appointment | null>(null)
+  const closeFollowUp = useCallback(() => setFollowUp(null), [])
 
   const run = useCallback(
     (appointment: Appointment, action: AppointmentAction, details?: StatusChangeDetails) => {
@@ -76,8 +79,18 @@ export function useAppointmentActions() {
       <CompleteDialog
         appointment={confirming.appointment}
         isSubmitting={mutation.isPending}
-        onConfirm={(followUpDate) =>
-          run(confirming.appointment, 'complete', followUpDate ? { followUpDate } : undefined)
+        onConfirm={(entered) =>
+          run(
+            confirming.appointment,
+            'complete',
+            entered.required
+              ? {
+                  followUpDate: entered.date,
+                  ...(entered.instructions.trim() ? { followUpInstructions: entered.instructions.trim() } : {}),
+                  reminderDaysBefore: entered.reminderDays,
+                }
+              : undefined,
+          )
         }
         onClose={closeDialog}
       />
@@ -88,9 +101,14 @@ export function useAppointmentActions() {
     dialog = <BillingDialog appointment={billing} onClose={closeBilling} />
   }
 
+  if (followUp) {
+    dialog = <FollowUpDialog appointment={followUp} onClose={closeFollowUp} />
+  }
+
   return {
     onAction,
     onBilling: setBilling,
+    onFollowUp: setFollowUp,
     busyId: mutation.isPending ? (mutation.variables?.id ?? null) : null,
     feedback,
     dialog,

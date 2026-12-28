@@ -2,6 +2,7 @@ import { FileText, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 
+import { FollowUpFields } from '@/components/appointments/FollowUpFields'
 import { PageHeader } from '@/components/PageHeader'
 import { PdfPreviewDialog } from '@/components/prescriptions/PdfPreviewDialog'
 import {
@@ -29,8 +30,9 @@ import {
   useSignPrescription,
   useVisitPrescription,
 } from '@/hooks/usePrescriptions'
-import { addDays, formatLongDate } from '@/lib/datetime'
-import { formatDateTime, GENDER_LABELS, todayIsoDate } from '@/lib/format'
+import { formatLongDate } from '@/lib/datetime'
+import { formatDateTime, GENDER_LABELS } from '@/lib/format'
+import { reminderLabel } from '@/services/followUps'
 import { ApiError, errorMessage } from '@/services/http'
 import type { Gender } from '@/services/patients'
 import type { Prescription } from '@/services/prescriptions'
@@ -235,8 +237,6 @@ function Editor({ prescription }: { prescription: Prescription }) {
 
   const busy = save.isPending || sign.isPending || discard.isPending
   const dirty = isDirty(form, prescription)
-  const today = todayIsoDate()
-
   function change(patch: Partial<DraftForm>) {
     setSavedNote(false)
     setForm((current) => ({ ...current, ...patch }))
@@ -393,19 +393,22 @@ function Editor({ prescription }: { prescription: Prescription }) {
             <div className="sm:col-span-2">
               <AreaField label="Advice" value={form.advice} onChange={(v) => change({ advice: v })} maxLength={2000} />
             </div>
-            <div>
-              <label htmlFor="rx-follow-up" className="mb-1.5 block text-sm font-medium">
-                Follow-up date
-              </label>
-              <Input
-                id="rx-follow-up"
-                type="date"
-                min={addDays(today, 1)}
-                max={addDays(today, 365)}
-                value={form.followUpDate}
-                onChange={(event) => change({ followUpDate: event.target.value })}
-              />
-            </div>
+            <FollowUpFields
+              value={{
+                required: form.followUpRequired,
+                date: form.followUpDate,
+                instructions: form.followUpInstructions,
+                reminderDays: form.followUpReminderDays,
+              }}
+              onChange={(value) =>
+                change({
+                  followUpRequired: value.required,
+                  followUpDate: value.date,
+                  followUpInstructions: value.instructions,
+                  followUpReminderDays: value.reminderDays,
+                })
+              }
+            />
           </CardContent>
         </Card>
 
@@ -626,7 +629,19 @@ function ReadOnly({ prescription }: { prescription: Prescription }) {
               <span className="whitespace-pre-wrap">{prescription.advice}</span>
             </Section>
           )}
-          {prescription.followUpDate && <Section title="Follow-up">{formatLongDate(prescription.followUpDate)}</Section>}
+          {prescription.followUpDate && (
+            <Section title="Follow-up">
+              {formatLongDate(prescription.followUpDate)}
+              {prescription.followUpInstructions && (
+                <span className="mt-1 block whitespace-pre-wrap">{prescription.followUpInstructions}</span>
+              )}
+              {prescription.followUpReminderDays !== null && (
+                <span className="mt-1 block text-muted-foreground">
+                  Reminder: {reminderLabel(prescription.followUpReminderDays).toLowerCase()}
+                </span>
+              )}
+            </Section>
+          )}
         </CardContent>
       </Card>
 

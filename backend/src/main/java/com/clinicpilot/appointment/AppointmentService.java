@@ -29,6 +29,8 @@ import com.clinicpilot.common.ConflictException;
 import com.clinicpilot.common.InvalidFieldException;
 import com.clinicpilot.common.NotFoundException;
 import com.clinicpilot.notification.ReminderPlanner;
+import com.clinicpilot.recall.RecallDtos.FollowUpDetails;
+import com.clinicpilot.recall.RecallService;
 import com.clinicpilot.patient.Patient;
 import com.clinicpilot.patient.PatientRepository;
 import com.clinicpilot.security.CurrentUser;
@@ -57,17 +59,19 @@ public class AppointmentService {
     private final DoctorService doctors;
     private final AuditLogger audit;
     private final ReminderPlanner reminders;
+    private final RecallService recalls;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
     public AppointmentService(AppointmentRepository appointments, PatientRepository patients,
                               DoctorService doctors, AuditLogger audit, ReminderPlanner reminders,
-                              JdbcTemplate jdbc, Clock clock) {
+                              RecallService recalls, JdbcTemplate jdbc, Clock clock) {
         this.appointments = appointments;
         this.patients = patients;
         this.doctors = doctors;
         this.audit = audit;
         this.reminders = reminders;
+        this.recalls = recalls;
         this.jdbc = jdbc;
         this.clock = clock;
     }
@@ -76,6 +80,17 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse book(BookAppointmentRequest request, CurrentUser user) {
+        return book(request, user.userId(), BookingSource.RECEPTION);
+    }
+
+    /**
+     * Books on behalf of whoever is given: every booking, from the desk or
+     * from the public page, goes through here and meets the same checks.
+     *
+     * @param userId the member of staff; null when the patient booked online
+     */
+    @Transactional
+    public AppointmentResponse book(BookAppointmentRequest request, UUID userId, BookingSource source) {
         LocalDate today = LocalDate.now(clock);
         boolean walkIn = request.type() == AppointmentType.WALK_IN;
         LocalDate date = walkIn ? today : request.appointmentDate();
@@ -118,7 +133,7 @@ public class AppointmentService {
         }
 
         Appointment appointment = new Appointment(patient, doctor, date, slotTime, request.type(),
-                blankToNull(request.reason()), user.userId());
+                blankToNull(request.reason()), userId, source);
         if (walkIn) {
             lockQueue(doctor.getId(), date);
             appointment.checkIn(appointments.findMaxToken(doctor.getId(), date) + 1, clock.instant());
@@ -135,11 +150,13 @@ public class AppointmentService {
             throw e;
         }
 
-        audit.record(user.userId(), walkIn ? "APPOINTMENT_WALK_IN" : "APPOINTMENT_BOOKED", "APPOINTMENT",
+        audit.record(userId, walkIn ? "APPOINTMENT_WALK_IN" : "APPOINTMENT_BOOKED", "APPOINTMENT",
                 appointment.getId(), null, snapshot(appointment));
         // Queues the WhatsApp confirmation and reminder, in this transaction.
         reminders.appointmentBooked(appointment);
-        return AppointmentResponse.from(appointment);
+        AppointmentResponse response = AppointmentResponse.from(appointment);
+        recalls.patientChanged(patient.getId());
+        return response;
     }
 
     private void requireBookableSlot(UUID doctorId, LocalDate date, LocalTime slotTime, LocalDate today) {
@@ -284,6 +301,16 @@ public class AppointmentService {
 
     @Transactional
     public AppointmentResponse complete(UUID id, LocalDate followUpDate, CurrentUser user) {
+        return complete(id, new FollowUpDetails(followUpDate, null, null), user);
+    }
+
+    /**
+     * Ends the visit. If the doctor asked the patient to come back, the
+     * follow-up is recorded as a patient recall in the same transaction.
+     */
+    @Transactional
+    public AppointmentResponse complete(UUID id, FollowUpDetails followUp, CurrentUser user) {
+        LocalDate followUpDate = followUp == null ? null : followUp.followUpDate();
         Appointment appointment = lockAppointment(id);
         requireTransition(appointment, AppointmentStatus.COMPLETED);
         if (followUpDate != null) {
@@ -298,8 +325,11 @@ public class AppointmentService {
         AppointmentStatus before = appointment.getStatus();
         appointment.complete(clock.instant(), followUpDate);
         AppointmentResponse response = saved(appointment, before, "APPOINTMENT_COMPLETED", user);
+        // The patient came back: recalls from earlier visits are completed.
+        recalls.patientChanged(response.patient().id());
         if (followUpDate != null) {
-            reminders.followUpSet(appointment, followUpDate);
+            // Also plans the WhatsApp reminder, if the patient has agreed to messages.
+            recalls.consultationCompleted(appointment, followUp, user);
         }
         return response;
     }
@@ -313,6 +343,7 @@ public class AppointmentService {
         appointment.cancel(blankToNull(reason), clock.instant());
         AppointmentResponse response = saved(appointment, before, "APPOINTMENT_CANCELLED", user);
         reminders.appointmentClosed(appointment.getId());
+        recalls.patientChanged(response.patient().id());
         return response;
     }
 
@@ -327,6 +358,7 @@ public class AppointmentService {
         appointment.markNoShow();
         AppointmentResponse response = saved(appointment, before, "APPOINTMENT_NO_SHOW", user);
         reminders.appointmentClosed(appointment.getId());
+        recalls.patientChanged(response.patient().id());
         return response;
     }
 
@@ -342,12 +374,14 @@ public class AppointmentService {
     public int markOverdueNoShows() {
         List<Appointment> overdue = appointments.findBookedBeforeForUpdate(LocalDate.now(clock));
         for (Appointment appointment : overdue) {
+            UUID patientId = appointment.getPatient().getId();
             appointment.markNoShow();
             appointments.saveAndFlush(appointment);
             audit.record(null, "APPOINTMENT_NO_SHOW", "APPOINTMENT", appointment.getId(),
                     Map.of("status", AppointmentStatus.BOOKED.name()),
                     Map.of("status", AppointmentStatus.NO_SHOW.name(), "automatic", "DAY_ENDED"));
             reminders.appointmentClosed(appointment.getId());
+            recalls.patientChanged(patientId);
         }
         return overdue.size();
     }
@@ -418,6 +452,7 @@ public class AppointmentService {
         values.put("appointmentDate", appointment.getAppointmentDate().toString());
         values.put("slotTime", appointment.getSlotTime() == null ? null : appointment.getSlotTime().toString());
         values.put("type", appointment.getType().name());
+        values.put("source", appointment.getBookingSource().name());
         values.put("status", appointment.getStatus().name());
         values.put("tokenNumber", appointment.getTokenNumber());
         return values;

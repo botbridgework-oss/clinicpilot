@@ -7,6 +7,10 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.clinicpilot.recall.RecallDtos.FollowUpDetails;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -45,7 +49,17 @@ public final class AppointmentDtos {
     }
 
     /** Optional body when completing a visit. */
-    public record CompleteRequest(LocalDate followUpDate) {
+    public record CompleteRequest(
+            LocalDate followUpDate,
+            @Size(max = 500, message = "Follow-up instructions must be at most 500 characters")
+            String followUpInstructions,
+            @Min(value = 0, message = "Choose when to remind the patient")
+            @Max(value = 2, message = "Choose when to remind the patient")
+            Integer reminderDaysBefore) {
+
+        FollowUpDetails followUp() {
+            return new FollowUpDetails(followUpDate, followUpInstructions, reminderDaysBefore);
+        }
     }
 
     public record PatientSummary(UUID id, String patientCode, String fullName, String phone) {
@@ -60,6 +74,7 @@ public final class AppointmentDtos {
             LocalTime slotTime,
             AppointmentType type,
             AppointmentStatus status,
+            BookingSource source,
             Integer tokenNumber,
             String reason,
             String cancelReason,
@@ -81,6 +96,7 @@ public final class AppointmentDtos {
                     a.getSlotTime(),
                     a.getType(),
                     a.getStatus(),
+                    a.getBookingSource(),
                     a.getTokenNumber(),
                     a.getReason(),
                     a.getCancelReason(),

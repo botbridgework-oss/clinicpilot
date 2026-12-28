@@ -2,11 +2,12 @@ import { Clock, Footprints } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { StatusBadge } from '@/components/appointments/StatusBadge'
+import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { formatInstantTime, formatLongDate, formatTime } from '@/lib/datetime'
 import { formatRupees } from '@/lib/money'
 import { formatPhone } from '@/lib/phone'
-import type { Appointment, AppointmentAction } from '@/services/appointments'
+import { SOURCE_LABELS, type Appointment, type AppointmentAction } from '@/services/appointments'
 
 interface ActionSpec {
   action: AppointmentAction
@@ -53,6 +54,8 @@ interface AppointmentCardProps {
   onAction: (appointment: Appointment, action: AppointmentAction) => void
   /** Opens the bill for the visit. */
   onBilling: (appointment: Appointment) => void
+  /** Opens the follow-up of a completed visit. */
+  onFollowUp?: (appointment: Appointment) => void
 }
 
 /** One appointment: token or time, patient, status and the next actions. */
@@ -63,6 +66,7 @@ export function AppointmentCard({
   busyId,
   onAction,
   onBilling,
+  onFollowUp,
 }: AppointmentCardProps) {
   const actions = availableActions(appointment, today)
   const busy = busyId === appointment.id
@@ -82,6 +86,9 @@ export function AppointmentCard({
               {appointment.patient.fullName}
             </Link>
             <StatusBadge status={appointment.status} />
+            {appointment.source !== 'RECEPTION' && (
+              <Badge variant="primary">{SOURCE_LABELS[appointment.source]}</Badge>
+            )}
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">
             <span className="font-mono text-xs">{appointment.patient.patientCode}</span> ·{' '}
@@ -135,6 +142,16 @@ export function AppointmentCard({
             >
               Prescription
             </Link>
+          )}
+          {onFollowUp && appointment.status === 'COMPLETED' && (
+            <Button
+              size="sm"
+              variant="outline"
+              aria-label={`Follow-up: ${appointment.patient.fullName}`}
+              onClick={() => onFollowUp(appointment)}
+            >
+              Follow-up
+            </Button>
           )}
           {billable && (
             <Button

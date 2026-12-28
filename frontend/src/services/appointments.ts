@@ -21,6 +21,15 @@ export const STATUS_LABELS: Record<AppointmentStatus, string> = {
   NO_SHOW: 'No-show',
 }
 
+/** How the appointment came to be booked. */
+export type BookingSource = 'RECEPTION' | 'QR' | 'DIRECT_LINK'
+
+export const SOURCE_LABELS: Record<BookingSource, string> = {
+  RECEPTION: 'Reception',
+  QR: 'Online · QR code',
+  DIRECT_LINK: 'Online · link',
+}
+
 export interface Appointment {
   id: string
   /** ISO calendar date, e.g. 2027-03-15 */
@@ -29,6 +38,7 @@ export interface Appointment {
   slotTime: string | null
   type: AppointmentType
   status: AppointmentStatus
+  source: BookingSource
   /** Queue number, given at check-in. */
   tokenNumber: number | null
   reason: string | null
@@ -116,6 +126,9 @@ export interface StatusChangeDetails {
   reason?: string
   /** ISO date */
   followUpDate?: string
+  followUpInstructions?: string
+  /** 0 (on the date), 1 or 2 days before the follow-up. */
+  reminderDaysBefore?: number
 }
 
 export function changeAppointmentStatus(
@@ -125,7 +138,13 @@ export function changeAppointmentStatus(
 ): Promise<Appointment> {
   let body: unknown
   if (action === 'cancel') body = { reason: details?.reason?.trim() || null }
-  if (action === 'complete' && details?.followUpDate) body = { followUpDate: details.followUpDate }
+  if (action === 'complete' && details?.followUpDate) {
+    body = {
+      followUpDate: details.followUpDate,
+      ...(details.followUpInstructions ? { followUpInstructions: details.followUpInstructions } : {}),
+      ...(details.reminderDaysBefore !== undefined ? { reminderDaysBefore: details.reminderDaysBefore } : {}),
+    }
+  }
   return request<Appointment>(`${BASE}/${encodeURIComponent(id)}/${action}`, { method: 'POST', body })
 }
 

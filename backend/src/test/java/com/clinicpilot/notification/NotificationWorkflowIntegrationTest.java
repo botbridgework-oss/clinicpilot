@@ -425,6 +425,40 @@ class NotificationWorkflowIntegrationTest extends IntegrationTestBase {
         assertThat(messagesOf(appointment)).doesNotContainKey("FOLLOW_UP");
     }
 
+    @Test
+    void changingTheFollowUpDateReplacesTheQueuedReminderAndWithdrawingItCancelsIt() throws Exception {
+        String appointment = book(receptionistA, asha, DOCTOR_A, TODAY, "10:15");
+        act(receptionistA, appointment, "check-in", null);
+        act(doctorA, appointment, "complete", "{\"followUpDate\":\"" + TODAY.plusDays(7) + "\"}");
+        LocalDate moved = TODAY.plusDays(10);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put(APPOINTMENTS + "/" + appointment + "/follow-up")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(doctorA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"required\":true,\"followUpDate\":\"" + moved + "\",\"reminderDaysBefore\":1}"))
+                .andExpect(status().isOk());
+
+        String followUps = """
+                select status, scheduled_at from notifications
+                where appointment_id = ?::uuid and type = 'FOLLOW_UP' order by created_at, scheduled_at
+                """;
+        List<Map<String, Object>> afterMove = ownerJdbc.queryForList(followUps, appointment);
+        assertThat(afterMove).extracting(row -> row.get("status")).containsExactly("CANCELLED", "PENDING");
+        assertThat(instantOf(afterMove.get(1).get("scheduled_at")))
+                .isEqualTo(moved.minusDays(1).atTime(10, 0).atZone(NOW.getZone()).toInstant());
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .put(APPOINTMENTS + "/" + appointment + "/follow-up")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(doctorA))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"required\":false}"))
+                .andExpect(status().isOk());
+
+        assertThat(ownerJdbc.queryForList(followUps, appointment))
+                .extracting(row -> row.get("status")).containsExactly("CANCELLED", "CANCELLED");
+    }
+
     // -- history and access --------------------------------------------------
 
     @Test

@@ -9,6 +9,7 @@ import { bookAppointment, listDoctors } from '@/services/appointments'
 import type { UserInfo } from '@/services/auth'
 import { getClinic } from '@/services/clinic'
 import { ApiError } from '@/services/http'
+import { bookingUrl, getBookingSettings, saveBookingSettings } from '@/services/onlineBooking'
 import {
   confirmRegistrationRequest,
   createRegistrationLink,
@@ -44,6 +45,11 @@ vi.mock('@/services/appointments', async (importOriginal) => ({
   listDoctors: vi.fn(),
   bookAppointment: vi.fn(),
 }))
+vi.mock('@/services/onlineBooking', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/onlineBooking')>()),
+  getBookingSettings: vi.fn(),
+  saveBookingSettings: vi.fn(),
+}))
 vi.mock('@/services/clinic', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/clinic')>()),
   getClinic: vi.fn(),
@@ -73,7 +79,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   auth.user = owner
   vi.mocked(getClinic).mockResolvedValue({ name: 'Synthetic Clinic A', demoMode: false } as Awaited<ReturnType<typeof getClinic>>)
-  vi.mocked(getRegistrationClinic).mockResolvedValue({ clinicName: 'Synthetic Clinic A' })
+  vi.mocked(getRegistrationClinic).mockResolvedValue({ clinicName: 'Synthetic Clinic A', bookingEnabled: false })
+  vi.mocked(getBookingSettings).mockResolvedValue({ enabled: false, maxDaysAhead: 30, minNoticeMinutes: 60 })
   vi.mocked(listDoctors).mockResolvedValue([DOCTOR_ALPHA_TWO, DOCTOR_ALPHA])
 })
 
@@ -114,6 +121,16 @@ describe('the form a patient opens from the QR code', () => {
     )
     expect(await screen.findByRole('heading', { name: 'Thank you, Asha Synthetic' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('tell the front desk your name')
+  })
+
+  it('offers booking on the same code when the clinic has switched it on', async () => {
+    vi.mocked(getRegistrationClinic).mockResolvedValue({ clinicName: 'Synthetic Clinic A', bookingEnabled: true })
+    renderForm()
+
+    expect(await screen.findByRole('link', { name: 'Book an appointment' })).toHaveAttribute(
+      'href',
+      `/book/${TOKEN}?from=qr`,
+    )
   })
 
   it('points out what is missing before sending anything', async () => {
@@ -161,6 +178,21 @@ describe('the QR code page', () => {
     expect(await screen.findByText(url)).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: 'Registration QR code' })).toHaveAttribute('src', `data:image/png;qr,${url}`)
     expect(screen.getByRole('button', { name: 'Print poster' })).toBeEnabled()
+  })
+
+  it('lets the owner switch on online booking, which uses the same link', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getRegistrationLink).mockResolvedValue({ enabled: true, token: TOKEN })
+    vi.mocked(saveBookingSettings).mockImplementation(async (settings) => settings)
+    renderPage(<QrRegistrationPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'Switch on online booking' }))
+
+    expect(await screen.findByText(bookingUrl(TOKEN))).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('How far ahead'), '14')
+    await waitFor(() =>
+      expect(vi.mocked(saveBookingSettings).mock.lastCall?.[0]).toEqual({ enabled: true, maxDaysAhead: 14, minNoticeMinutes: 60 }),
+    )
   })
 
   it('replaces the code only after the owner confirms', async () => {

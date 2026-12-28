@@ -206,13 +206,17 @@ export function ReportsPage() {
 
 function ReportBody({ report, isToday, hasDoctorFilter }: { report: Report; isToday: boolean; hasDoctorFilter: boolean }) {
   const { appointments, revenue } = report
-  const nothingHappened = appointments.total === 0 && report.newPatients === 0 && (!revenue || revenue.collected === 0)
+  const nothingHappened =
+    appointments.total === 0 &&
+    report.newPatients === 0 &&
+    report.recalls.due === 0 &&
+    (!revenue || revenue.collected === 0)
 
   return (
     <>
       {nothingHappened && (
         <Alert tone="warning" title="Nothing recorded in this period">
-          No appointments, new patients or payments were found for the dates{hasDoctorFilter ? ' and doctor' : ''} you
+          No appointments, new patients, follow-ups or payments were found for the dates{hasDoctorFilter ? ' and doctor' : ''} you
           chose.
         </Alert>
       )}
@@ -231,6 +235,8 @@ function ReportBody({ report, isToday, hasDoctorFilter }: { report: Report; isTo
           note={hasDoctorFilter ? 'whole clinic' : undefined}
         />
       </dl>
+
+      <RecallFigures recalls={report.recalls} />
 
       {revenue ? (
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -254,6 +260,42 @@ function ReportBody({ report, isToday, hasDoctorFilter }: { report: Report; isTo
 
       {revenue && report.monthly && <RevenueCharts report={report} />}
     </>
+  )
+}
+
+function RecallFigures({ recalls }: { recalls: Report['recalls'] }) {
+  const { due, conversionPercent } = recalls
+  return (
+    <section aria-labelledby="recall-figures" className="space-y-2">
+      <div>
+        <h2 id="recall-figures" className="text-sm font-semibold">
+          Patient recall
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          {due === 0
+            ? 'No follow-ups were due in this period.'
+            : `${due} follow-up${due === 1 ? '' : 's'} due in this period, and what has happened with ${due === 1 ? 'it' : 'them'} so far.`}
+        </p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile
+          label="Recall conversion"
+          value={conversionPercent === null ? '–' : `${conversionPercent}%`}
+          note={due > 0 ? `${recalls.completed} of ${due} came back` : undefined}
+        />
+        <Tile label="Reminders sent" value={String(recalls.reminded)} note="Follow-ups reminded on WhatsApp" />
+        <Tile label="Appointments booked" value={String(recalls.booked)} note="Follow-ups with a later appointment" />
+        <Tile
+          label="Completed follow-ups"
+          value={String(recalls.completed)}
+          note={
+            recalls.closedWithoutVisit > 0
+              ? `plus ${recalls.closedWithoutVisit} closed without a visit`
+              : 'Patient came back for a visit'
+          }
+        />
+      </dl>
+    </section>
   )
 }
 

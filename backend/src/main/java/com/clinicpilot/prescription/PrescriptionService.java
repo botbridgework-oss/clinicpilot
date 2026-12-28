@@ -29,6 +29,8 @@ import com.clinicpilot.common.NotFoundException;
 import com.clinicpilot.config.ClockConfig;
 import com.clinicpilot.notification.ReminderPlanner;
 import com.clinicpilot.patient.Patient;
+import com.clinicpilot.recall.RecallDtos.FollowUpDetails;
+import com.clinicpilot.recall.RecallService;
 import com.clinicpilot.prescription.PrescriptionDtos.DoctorRef;
 import com.clinicpilot.prescription.PrescriptionDtos.ItemRequest;
 import com.clinicpilot.prescription.PrescriptionDtos.ItemResponse;
@@ -64,15 +66,18 @@ public class PrescriptionService {
     private final AppointmentRepository appointments;
     private final AuditLogger audit;
     private final ReminderPlanner reminders;
+    private final RecallService recalls;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
     public PrescriptionService(PrescriptionRepository prescriptions, AppointmentRepository appointments,
-                               AuditLogger audit, ReminderPlanner reminders, JdbcTemplate jdbc, Clock clock) {
+                               AuditLogger audit, ReminderPlanner reminders, RecallService recalls,
+                               JdbcTemplate jdbc, Clock clock) {
         this.prescriptions = prescriptions;
         this.appointments = appointments;
         this.audit = audit;
         this.reminders = reminders;
+        this.recalls = recalls;
         this.jdbc = jdbc;
         this.clock = clock;
     }
@@ -169,6 +174,7 @@ public class PrescriptionService {
         prescription.replaceContent(toMap(request.vitals()), clean(request.complaints()), clean(request.diagnosis()),
                 clean(request.advice()), request.followUpDate(),
                 request.items().stream().map(PrescriptionService::toLine).toList());
+        prescription.setFollowUpDetails(clean(request.followUpInstructions()), request.followUpReminderDays());
         prescriptions.saveAndFlush(prescription);
         Map<String, Object> after = snapshot(prescription);
 
@@ -220,12 +226,17 @@ public class PrescriptionService {
             audit.record(user.userId(), "APPOINTMENT_COMPLETED", "APPOINTMENT", visit.getId(),
                     Map.of("status", before.name()),
                     Map.of("status", AppointmentStatus.COMPLETED.name(), "automatic", "PRESCRIPTION_SIGNED"));
+            // The patient came back: recalls from earlier visits are completed.
+            recalls.patientChanged(visit.getPatient().getId());
         }
 
         if (prescription.getFollowUpDate() != null) {
-            // Queues the WhatsApp follow-up reminder if the patient has agreed
-            // to messages; a reminder already queued for this visit is kept.
-            reminders.followUpSet(visit, prescription.getFollowUpDate());
+            // The follow-up becomes the visit's patient recall. If the visit
+            // was completed by hand with a follow-up, that recall is updated.
+            // This also plans the WhatsApp reminder, if the patient has
+            // agreed to messages.
+            recalls.consultationCompleted(visit, new FollowUpDetails(prescription.getFollowUpDate(),
+                    prescription.getFollowUpInstructions(), prescription.getFollowUpReminderDays()), user);
         }
         return toResponse(prescription, user);
     }
@@ -365,6 +376,8 @@ public class PrescriptionService {
                 p.getDiagnosis(),
                 p.getAdvice(),
                 p.getFollowUpDate(),
+                p.getFollowUpInstructions(),
+                p.getFollowUpReminderDays(),
                 p.getItems().stream()
                         .map(item -> new ItemResponse(item.getMedicineName(), item.getDosage(), item.getFrequency(),
                                 item.getDuration(), item.getInstructions()))
@@ -432,6 +445,8 @@ public class PrescriptionService {
         values.put("diagnosis", p.getDiagnosis());
         values.put("advice", p.getAdvice());
         values.put("followUpDate", p.getFollowUpDate() == null ? null : p.getFollowUpDate().toString());
+        values.put("followUpInstructions", p.getFollowUpInstructions());
+        values.put("followUpReminderDays", p.getFollowUpReminderDays());
         List<String> lines = new ArrayList<>();
         for (PrescriptionItem item : p.getItems()) {
             lines.add(String.join(" | ", orDash(item.getMedicineName()), orDash(item.getDosage()),

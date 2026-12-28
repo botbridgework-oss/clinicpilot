@@ -63,6 +63,10 @@ public class Appointment extends TenantOwnedEntity {
     @Column(name = "booked_by", updatable = false)
     private UUID bookedBy;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "booking_source", nullable = false, updatable = false)
+    private BookingSource bookingSource = BookingSource.RECEPTION;
+
     @Column(name = "checked_in_at")
     private Instant checkedInAt;
 
@@ -103,7 +107,7 @@ public class Appointment extends TenantOwnedEntity {
     }
 
     public Appointment(Patient patient, StaffUser doctor, LocalDate appointmentDate, LocalTime slotTime,
-                       AppointmentType type, String reason, UUID bookedBy) {
+                       AppointmentType type, String reason, UUID bookedBy, BookingSource bookingSource) {
         this.patient = patient;
         this.doctor = doctor;
         this.appointmentDate = appointmentDate;
@@ -111,6 +115,7 @@ public class Appointment extends TenantOwnedEntity {
         this.type = type;
         this.reason = reason;
         this.bookedBy = bookedBy;
+        this.bookingSource = bookingSource;
     }
 
     /** Puts the patient in the queue with the given token. */
@@ -177,6 +182,10 @@ public class Appointment extends TenantOwnedEntity {
         return reason;
     }
 
+    public BookingSource getBookingSource() {
+        return bookingSource;
+    }
+
     public Instant getCheckedInAt() {
         return checkedInAt;
     }
@@ -195,6 +204,11 @@ public class Appointment extends TenantOwnedEntity {
 
     public String getCancelReason() {
         return cancelReason;
+    }
+
+    /** A doctor changed or withdrew the follow-up after the visit was completed. */
+    public void changeFollowUp(LocalDate followUpDate) {
+        this.followUpDate = followUpDate;
     }
 
     public LocalDate getFollowUpDate() {

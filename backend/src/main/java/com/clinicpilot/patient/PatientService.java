@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -70,6 +71,41 @@ public class PatientService {
 
         audit.record(user.userId(), "PATIENT_CREATED", "PATIENT", patient.getId(), null, snapshot(patient));
         return toResponse(patient);
+    }
+
+    /**
+     * The patient an online booking is for. Someone already registered with
+     * this number and name is used as they are: nothing about them is changed
+     * by what a stranger could have typed, their WhatsApp consent included.
+     * Otherwise they are registered, with no member of staff on the record.
+     *
+     * <p>A clinic that allows one patient per number gets the booking under
+     * the patient who has the number; the name typed is kept with the booking.
+     */
+    @Transactional
+    public UUID findOrRegisterOnline(String name, String rawPhone, Gender gender, boolean whatsappOptIn) {
+        String phone = phonePolicy.normalize(rawPhone);
+        String fullName = cleanName(name);
+        UUID clinicId = TenantContext.require();
+        DuplicatePolicy policy = clinicSettings.lockAndGetDuplicatePolicy(clinicId);
+        Optional<Patient> existing = patients.findByPhone(phone).stream()
+                .filter(patient -> nameKey(patient.getFullName()).equals(nameKey(fullName)))
+                .findFirst();
+        if (existing.isEmpty() && policy == DuplicatePolicy.PHONE) {
+            existing = patients.findByPhone(phone).stream().findFirst();
+        }
+        if (existing.isPresent()) {
+            return existing.get().getId();
+        }
+        Patient patient = new Patient(
+                String.format(Locale.ROOT, "P-%06d", clinicSettings.nextPatientNumber(clinicId)), null);
+        apply(patient, new PatientRequest(fullName, phone, null, null, gender, null, null, null, null, null, null,
+                whatsappOptIn, null), phone, fullName);
+        patients.saveAndFlush(patient);
+        Map<String, Object> values = snapshot(patient);
+        values.put("registeredBy", "ONLINE_BOOKING");
+        audit.record(null, "PATIENT_CREATED", "PATIENT", patient.getId(), null, values);
+        return patient.getId();
     }
 
     @Transactional

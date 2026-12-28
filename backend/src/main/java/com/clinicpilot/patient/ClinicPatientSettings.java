@@ -26,10 +26,14 @@ public class ClinicPatientSettings {
      * transaction ends. Registrations and edits in one clinic therefore run
      * one at a time, so two identical requests cannot both pass the duplicate
      * check, and patient numbers are handed out without gaps or repeats.
+     *
+     * <p>{@code NO KEY}: rows that merely refer to the clinic can still be
+     * inserted meanwhile. A full lock would hold up a booking at the desk that
+     * already has a slot, and deadlock with an online booking for that slot.
      */
     public DuplicatePolicy lockAndGetDuplicatePolicy(UUID clinicId) {
         return jdbc.query(
-                        "select patient_duplicate_policy from clinics where id = ? for update",
+                        "select patient_duplicate_policy from clinics where id = ? for no key update",
                         (rs, n) -> DuplicatePolicy.valueOf(rs.getString(1)),
                         clinicId)
                 .stream()

@@ -31,6 +31,9 @@ export interface Prescription {
   diagnosis: string | null
   advice: string | null
   followUpDate: string | null
+  followUpInstructions: string | null
+  /** 0 (on the date), 1 or 2 days before the follow-up; null with no follow-up. */
+  followUpReminderDays: number | null
   items: MedicineLine[]
   signedAt: string | null
   createdAt: string
@@ -69,6 +72,9 @@ export interface PrescriptionContent {
   diagnosis: string | null
   advice: string | null
   followUpDate: string | null
+  followUpInstructions: string | null
+  /** 0 (on the date), 1 or 2 days before the follow-up; null with no follow-up. */
+  followUpReminderDays: number | null
   items: MedicineLine[]
 }
 

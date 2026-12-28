@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { CheckCircle2, Loader2, Stethoscope } from 'lucide-react'
+import { CalendarPlus, CheckCircle2, Loader2, Stethoscope } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 
 import { Alert } from '@/components/StateViews'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input, Select } from '@/components/ui/input'
@@ -160,6 +160,18 @@ export function SelfRegistrationPage() {
             </CardContent>
           </Card>
         ) : clinic.isSuccess ? (
+          <>
+          {clinic.data.bookingEnabled && (
+            <Card className="mb-4 border-primary/40">
+              <CardContent className="flex flex-col gap-3 py-4 text-center">
+                <p className="text-sm">Want to choose a date and time? You do not need to register first.</p>
+                <Link to={`/book/${token}?from=qr`} className={buttonVariants({ size: 'lg' })}>
+                  <CalendarPlus aria-hidden="true" />
+                  Book an appointment
+                </Link>
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardContent className="py-6">
               <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-4">
@@ -225,6 +237,7 @@ export function SelfRegistrationPage() {
               </form>
             </CardContent>
           </Card>
+          </>
         ) : null}
       </div>
     </div>

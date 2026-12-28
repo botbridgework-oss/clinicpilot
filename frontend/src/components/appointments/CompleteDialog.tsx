@@ -1,27 +1,30 @@
-import { useId, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
+import { FollowUpFields } from '@/components/appointments/FollowUpFields'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { addDays } from '@/lib/datetime'
-import { todayIsoDate } from '@/lib/format'
 import type { Appointment } from '@/services/appointments'
+import { followUpProblem, NO_FOLLOW_UP, type FollowUpValue } from '@/services/followUps'
 
 interface CompleteDialogProps {
   appointment: Appointment
   isSubmitting: boolean
-  /** `followUpDate` is an ISO date, or an empty string for none. */
-  onConfirm: (followUpDate: string) => void
+  /** Receives the follow-up as entered; `required` is false when the patient need not come back. */
+  onConfirm: (followUp: FollowUpValue) => void
   onClose: () => void
 }
 
-/** Confirms the end of a visit and optionally records when the patient should come back. */
+/** Confirms the end of a visit and records whether, and when, the patient should come back. */
 export function CompleteDialog({ appointment, isSubmitting, onConfirm, onClose }: CompleteDialogProps) {
-  const [followUpDate, setFollowUpDate] = useState('')
-  const dateId = useId()
-  const hintId = useId()
+  const [followUp, setFollowUp] = useState<FollowUpValue>(NO_FOLLOW_UP)
+  const [problem, setProblem] = useState<string | null>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
-  const today = todayIsoDate()
+
+  const confirm = () => {
+    const found = followUpProblem(followUp)
+    setProblem(found)
+    if (!found) onConfirm(followUp)
+  }
 
   return (
     <Dialog
@@ -39,27 +42,25 @@ export function CompleteDialog({ appointment, isSubmitting, onConfirm, onClose }
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Not yet
           </Button>
-          <Button ref={confirmRef} onClick={() => onConfirm(followUpDate)} disabled={isSubmitting}>
+          <Button ref={confirmRef} onClick={confirm} disabled={isSubmitting}>
             {isSubmitting ? 'Saving…' : 'Complete visit'}
           </Button>
         </>
       }
     >
-      <label htmlFor={dateId} className="mb-1.5 block text-sm font-medium">
-        Follow-up date <span className="font-normal text-muted-foreground">(optional)</span>
-      </label>
-      <Input
-        id={dateId}
-        type="date"
-        min={addDays(today, 1)}
-        max={addDays(today, 365)}
-        aria-describedby={hintId}
-        value={followUpDate}
-        onChange={(event) => setFollowUpDate(event.target.value)}
+      <FollowUpFields
+        value={followUp}
+        disabled={isSubmitting}
+        onChange={(value) => {
+          setFollowUp(value)
+          setProblem(null)
+        }}
       />
-      <p id={hintId} className="mt-1.5 text-sm text-muted-foreground">
-        If the patient has agreed to WhatsApp messages, they get a reminder the day before.
-      </p>
+      {problem && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {problem}
+        </p>
+      )}
     </Dialog>
   )
 }

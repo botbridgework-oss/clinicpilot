@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Building2,
+  CalendarClock,
   CalendarDays,
   Clock,
   LayoutDashboard,
@@ -31,6 +32,7 @@ const DASHBOARD: NavItem = { to: '/', label: 'Dashboard', icon: LayoutDashboard,
 const QUEUE: NavItem = { to: '/queue', label: 'Queue', icon: ListOrdered }
 const APPOINTMENTS: NavItem = { to: '/appointments', label: 'Appointments', icon: CalendarDays }
 const PATIENTS: NavItem = { to: '/patients', label: 'Patients', icon: Users }
+const PATIENT_RECALL: NavItem = { to: '/recalls', label: 'Patient Recall', icon: CalendarClock }
 const MESSAGES: NavItem = { to: '/messages', label: 'Messages', icon: MessageSquare }
 const REPORTS: NavItem = { to: '/reports', label: 'Reports', icon: BarChart3 }
 const CLINIC_PROFILE: NavItem = { to: '/settings/clinic', label: 'Clinic profile', icon: Building2 }
@@ -43,7 +45,7 @@ type Role = UserInfo['role']
  * The menu for a role.
  *
  * - Everyone runs the day: dashboard, queue, appointments, patients,
- *   messages and reports (the reports page itself hides revenue from
+ *   patient recall, messages and reports (the reports page itself hides revenue from
  *   everyone but the owner).
  * - Doctors also get Settings: the clinic profile (theirs to read, the
  *   owner's to edit, plus their own credentials) and working hours.
@@ -56,7 +58,7 @@ type Role = UserInfo['role']
 export function navigationFor(user: Pick<UserInfo, 'role'> & { owner?: boolean }): NavGroup[] {
   const main: NavGroup = {
     heading: null,
-    items: [DASHBOARD, QUEUE, APPOINTMENTS, PATIENTS, MESSAGES, REPORTS],
+    items: [DASHBOARD, QUEUE, APPOINTMENTS, PATIENTS, PATIENT_RECALL, MESSAGES, REPORTS],
   }
   if (user.role === 'DOCTOR') {
     const settings = user.owner ? [CLINIC_PROFILE, WORKING_HOURS, STAFF] : [CLINIC_PROFILE, WORKING_HOURS]

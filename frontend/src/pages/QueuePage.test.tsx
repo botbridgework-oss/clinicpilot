@@ -8,6 +8,7 @@ import { todayIsoDate } from '@/lib/format'
 import { QueuePage } from '@/pages/QueuePage'
 import { changeAppointmentStatus, listAppointments, listDoctors } from '@/services/appointments'
 import type { UserInfo } from '@/services/auth'
+import { getFollowUp, saveFollowUp, type FollowUp } from '@/services/followUps'
 import { ApiError } from '@/services/http'
 import { DOCTOR_ALPHA, DOCTOR_ALPHA_TWO, makeAppointment, patientRef } from '@/test/fixtures'
 import { renderPage } from '@/test/render'
@@ -16,6 +17,12 @@ const auth = vi.hoisted(() => ({ user: null as unknown }))
 
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: auth.user, sessionEnd: null, login: vi.fn(), logout: vi.fn() }),
+}))
+
+vi.mock('@/services/followUps', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/followUps')>()),
+  getFollowUp: vi.fn(),
+  saveFollowUp: vi.fn(),
 }))
 
 vi.mock('@/services/appointments', async (importOriginal) => ({
@@ -28,6 +35,8 @@ vi.mock('@/services/appointments', async (importOriginal) => ({
 const listAppointmentsMock = vi.mocked(listAppointments)
 const listDoctorsMock = vi.mocked(listDoctors)
 const changeStatusMock = vi.mocked(changeAppointmentStatus)
+const getFollowUpMock = vi.mocked(getFollowUp)
+const saveFollowUpMock = vi.mocked(saveFollowUp)
 
 const today = todayIsoDate()
 
@@ -177,14 +186,108 @@ describe('QueuePage', () => {
     await user.click(await screen.findByRole('button', { name: 'Complete: Ravi Synthetic' }))
 
     const dialog = screen.getByRole('dialog', { name: 'Complete this visit?' })
-    expect(dialog).toHaveTextContent('they get a reminder the day before')
+    // The date, instructions and reminder appear only once a follow-up is required.
+    expect(within(dialog).getByRole('radio', { name: 'No' })).toBeChecked()
+    expect(within(dialog).queryByLabelText('Follow-up date')).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText('Remind the patient')).not.toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Yes' }))
     const followUp = addDays(today, 7)
-    fireEvent.change(within(dialog).getByLabelText(/Follow-up date/), { target: { value: followUp } })
+    fireEvent.change(within(dialog).getByLabelText('Follow-up date'), { target: { value: followUp } })
+    await user.type(within(dialog).getByLabelText(/Follow-up instructions/), 'Bring the blood test report.')
+    await user.selectOptions(within(dialog).getByLabelText('Remind the patient'), '2')
     await user.click(within(dialog).getByRole('button', { name: 'Complete visit' }))
 
     await waitFor(() =>
-      expect(changeStatusMock).toHaveBeenCalledWith(data.withDoctor.id, 'complete', { followUpDate: followUp }),
+      expect(changeStatusMock).toHaveBeenCalledWith(data.withDoctor.id, 'complete', {
+        followUpDate: followUp,
+        followUpInstructions: 'Bring the blood test report.',
+        reminderDaysBefore: 2,
+      }),
     )
+  })
+
+  it('asks for the date when a follow-up is required, and sends nothing until it is given', async () => {
+    const data = todays()
+    listAppointmentsMock.mockResolvedValue([data.withDoctor])
+    const user = userEvent.setup()
+
+    renderQueue()
+    await user.click(await screen.findByRole('button', { name: 'Complete: Ravi Synthetic' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Complete this visit?' })
+    await user.click(within(dialog).getByRole('radio', { name: 'Yes' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Complete visit' }))
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Choose the follow-up date')
+    expect(changeStatusMock).not.toHaveBeenCalled()
+  })
+
+  it('lets a doctor change the follow-up of a completed visit', async () => {
+    const data = todays()
+    const saved: FollowUp = {
+      appointmentId: data.done.id,
+      required: true,
+      recallId: 'recall-1',
+      followUpDate: addDays(today, 7),
+      instructions: 'Bring the blood test report.',
+      reminderDaysBefore: 1,
+      createdAt: '2027-03-15T04:40:00Z',
+      updatedAt: '2027-03-15T04:40:00Z',
+      canEdit: true,
+    }
+    listAppointmentsMock.mockResolvedValue([data.done])
+    getFollowUpMock.mockResolvedValue(saved)
+    saveFollowUpMock.mockResolvedValue({ ...saved, followUpDate: addDays(today, 14) })
+    const user = userEvent.setup()
+
+    auth.user = doctor
+    renderQueue()
+    await user.click(await screen.findByRole('button', { name: 'Follow-up: Lata Synthetic' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Follow-up' })
+    expect(await within(dialog).findByLabelText('Follow-up date')).toHaveValue(addDays(today, 7))
+    expect(within(dialog).getByLabelText(/Follow-up instructions/)).toHaveValue('Bring the blood test report.')
+
+    fireEvent.change(within(dialog).getByLabelText('Follow-up date'), { target: { value: addDays(today, 14) } })
+    await user.selectOptions(within(dialog).getByLabelText('Remind the patient'), '0')
+    await user.click(within(dialog).getByRole('button', { name: 'Save follow-up' }))
+
+    await waitFor(() =>
+      expect(saveFollowUpMock).toHaveBeenCalledWith(data.done.id, {
+        required: true,
+        date: addDays(today, 14),
+        instructions: 'Bring the blood test report.',
+        reminderDays: 0,
+      }),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('shows the follow-up read-only to the front desk', async () => {
+    const data = todays()
+    listAppointmentsMock.mockResolvedValue([data.done])
+    getFollowUpMock.mockResolvedValue({
+      appointmentId: data.done.id,
+      required: true,
+      recallId: 'recall-1',
+      followUpDate: addDays(today, 7),
+      instructions: 'Bring the blood test report.',
+      reminderDaysBefore: 2,
+      createdAt: '2027-03-15T04:40:00Z',
+      updatedAt: '2027-03-15T04:40:00Z',
+      canEdit: false,
+    })
+    const user = userEvent.setup()
+
+    renderQueue()
+    await user.click(await screen.findByRole('button', { name: 'Follow-up: Lata Synthetic' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Follow-up' })
+    expect(await within(dialog).findByText('Bring the blood test report.')).toBeInTheDocument()
+    expect(within(dialog).getByText('2 days before')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('radio', { name: 'Yes' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Save follow-up' })).not.toBeInTheDocument()
   })
 
   it('does not complete the visit when the dialog is dismissed', async () => {

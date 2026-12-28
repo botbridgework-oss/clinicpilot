@@ -87,27 +87,61 @@ public class ReminderPlanner {
         notifications.cancelPending(appointmentId, APPOINTMENT_MESSAGES, "The appointment was cancelled");
     }
 
+    /** The day-before reminder; see {@link #followUpSet(Appointment, LocalDate, int)}. */
+    @Transactional
+    public boolean followUpSet(Appointment appointment, LocalDate followUpDate) {
+        return followUpSet(appointment, followUpDate, 1);
+    }
+
     /**
      * The doctor asked the patient to come back on {@code followUpDate}:
-     * remind them the day before, at the configured time of day.
+     * remind them {@code reminderDaysBefore} days ahead (0 is the day
+     * itself), at the configured time of day.
+     *
+     * @return true if a message was queued; false if WhatsApp is off, the
+     *         patient has not agreed to messages, the send time has already
+     *         passed, or the visit already has a live follow-up message
      */
     @Transactional
-    public void followUpSet(Appointment appointment, LocalDate followUpDate) {
+    public boolean followUpSet(Appointment appointment, LocalDate followUpDate, int reminderDaysBefore) {
         if (!shouldMessage(appointment.getPatient())) {
-            return;
+            return false;
         }
-        Instant sendAt = followUpDate.minusDays(1).atTime(settings.followUpSendTime())
+        Instant sendAt = followUpDate.minusDays(reminderDaysBefore).atTime(settings.followUpSendTime())
                 .atZone(ClockConfig.CLINIC_ZONE).toInstant();
         if (!sendAt.isAfter(clock.instant())) {
-            // The follow-up is tomorrow and the send time has passed: the
-            // patient has just been told in person.
-            return;
+            // The send time has passed: the patient has just been told in person.
+            return false;
+        }
+        if (notifications.existsLive(appointment.getId(), NotificationType.FOLLOW_UP)) {
+            return false;
         }
         Patient patient = appointment.getPatient();
         Clinic clinic = clinic();
         queue(patient, appointment.getId(), NotificationType.FOLLOW_UP,
                 templates.followUp(patient.getFullName(), clinic.name(), followUpDate, clinic.phone()),
                 sendAt);
+        return true;
+    }
+
+    /**
+     * The follow-up of a visit was moved, its reminder timing changed, or it
+     * was withdrawn: the message waiting to go out must not be sent as it
+     * is. A new one is queued on the same terms as {@link #followUpSet}.
+     *
+     * @param followUpDate the new date, or null if the follow-up was withdrawn
+     */
+    @Transactional
+    public void followUpChanged(Appointment appointment, LocalDate followUpDate, int reminderDaysBefore) {
+        // Plain SQL on purpose: it leaves everything the caller has loaded attached.
+        jdbc.update("""
+                update notifications
+                set status = 'CANCELLED', error_message = 'The follow-up was changed', version = version + 1
+                where clinic_id = ? and appointment_id = ? and type = 'FOLLOW_UP' and status = 'PENDING'
+                """, TenantContext.require(), appointment.getId());
+        if (followUpDate != null) {
+            followUpSet(appointment, followUpDate, reminderDaysBefore);
+        }
     }
 
     private boolean shouldMessage(Patient patient) {

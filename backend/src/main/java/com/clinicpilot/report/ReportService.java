@@ -85,7 +85,7 @@ public class ReportService {
         return new ReportResponse(start, end, doctorId,
                 new AppointmentSummary(result.appointments().total(), result.appointments().completed(),
                         result.appointments().cancelled(), result.appointments().noShow()),
-                newPatients, seesMoney, revenue, daily, monthly);
+                newPatients, loadRecalls(clinicId, start, end, doctorId), seesMoney, revenue, daily, monthly);
     }
 
     /** The daily rows of the same report, as CSV. */
@@ -151,6 +151,54 @@ public class ReportService {
                 rs.getTimestamp("voided_at") != null), args.toArray());
     }
 
+    /**
+     * How the follow-ups due in the range turned out, as things stand now. A
+     * follow-up belongs to the range by its follow-up date and to the doctor
+     * who asked for it, and every figure is counted from that one set. As in
+     * {@code patient_recall_status}, the patient's later appointments are
+     * those on a later date than the visit that asked for the follow-up.
+     */
+    private RecallSummary loadRecalls(UUID clinicId, LocalDate from, LocalDate to, UUID doctorId) {
+        StringBuilder sql = new StringBuilder("""
+                select count(*) as due,
+                       count(*) filter (where reminded) as reminded,
+                       count(*) filter (where booked) as booked,
+                       count(*) filter (where returned) as completed,
+                       count(*) filter (where closed and not returned) as closed_without_visit
+                from (select r.closed_at is not null as closed,
+                             exists (select 1 from notifications n
+                                     where n.clinic_id = r.clinic_id and n.appointment_id = r.appointment_id
+                                       and n.type = 'FOLLOW_UP'
+                                       and n.status in ('SENT', 'DELIVERED', 'READ')) as reminded,
+                             exists (select 1 from appointments l
+                                     where l.clinic_id = r.clinic_id and l.patient_id = r.patient_id
+                                       and l.appointment_date > asked.appointment_date
+                                       and l.status <> 'CANCELLED') as booked,
+                             exists (select 1 from appointments l
+                                     where l.clinic_id = r.clinic_id and l.patient_id = r.patient_id
+                                       and l.appointment_date > asked.appointment_date
+                                       and l.status = 'COMPLETED') as returned
+                      from patient_recalls r
+                      join appointments asked on asked.clinic_id = r.clinic_id and asked.id = r.appointment_id
+                      where r.clinic_id = ? and r.follow_up_date between ? and ?
+                """);
+        List<Object> args = new ArrayList<>(List.of(clinicId, Date.valueOf(from), Date.valueOf(to)));
+        if (doctorId != null) {
+            sql.append(" and r.doctor_id = ?");
+            args.add(doctorId);
+        }
+        sql.append(") recalls");
+        return jdbc.queryForObject(sql.toString(), (rs, n) -> new RecallSummary(
+                rs.getInt("due"), rs.getInt("reminded"), rs.getInt("booked"), rs.getInt("completed"),
+                rs.getInt("closed_without_visit"), conversionPercent(rs.getInt("completed"), rs.getInt("due"))),
+                args.toArray());
+    }
+
+    /** Follow-ups that led to a completed visit, as a whole percentage; null when none were due. */
+    static Integer conversionPercent(int completed, int due) {
+        return due == 0 ? null : (int) Math.round(100.0 * completed / due);
+    }
+
     /** Patients registered in the range, by the clinic's calendar. Not narrowed by doctor. */
     private int countNewPatients(UUID clinicId, LocalDate from, LocalDate to) {
         Integer count = jdbc.queryForObject("""
@@ -163,6 +211,19 @@ public class ReportService {
     }
 
     public record AppointmentSummary(int total, int completed, int cancelled, int noShow) {
+    }
+
+    /**
+     * Follow-ups whose date is in the range.
+     *
+     * @param reminded           a WhatsApp reminder was sent
+     * @param booked             the patient made a later appointment that was not cancelled, kept or not
+     * @param completed          the patient came back: a later visit was completed
+     * @param closedWithoutVisit staff marked it completed and the patient has not been back
+     * @param conversionPercent  completed out of due; null when none were due
+     */
+    public record RecallSummary(int due, int reminded, int booked, int completed, int closedWithoutVisit,
+                                Integer conversionPercent) {
     }
 
     public record RevenueSummary(BigDecimal billed, BigDecimal collected, BigDecimal pending,
@@ -185,7 +246,7 @@ public class ReportService {
      * @param monthly        the 12 months ending with the month of {@code to}
      */
     public record ReportResponse(LocalDate from, LocalDate to, UUID doctorId, AppointmentSummary appointments,
-                                 int newPatients, boolean revenueVisible, RevenueSummary revenue,
+                                 int newPatients, RecallSummary recalls, boolean revenueVisible, RevenueSummary revenue,
                                  List<DayRow> daily, List<MonthRow> monthly) {
     }
 }

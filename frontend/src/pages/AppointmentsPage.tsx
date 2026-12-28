@@ -211,6 +211,7 @@ export function AppointmentsPage() {
                 busyId={actions.busyId}
                 onAction={actions.onAction}
                 onBilling={actions.onBilling}
+                onFollowUp={actions.onFollowUp}
               />
             ))}
           </ul>

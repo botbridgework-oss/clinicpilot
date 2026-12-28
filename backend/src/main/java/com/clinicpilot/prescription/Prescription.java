@@ -73,6 +73,13 @@ public class Prescription extends TenantOwnedEntity {
     @Column(name = "follow_up_date")
     private LocalDate followUpDate;
 
+    @Column(name = "follow_up_instructions")
+    private String followUpInstructions;
+
+    /** How many days before the follow-up to remind the patient; 0 is the day itself. */
+    @Column(name = "follow_up_reminder_days")
+    private Integer followUpReminderDays;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private Status status = Status.DRAFT;
@@ -121,6 +128,15 @@ public class Prescription extends TenantOwnedEntity {
         }
     }
 
+    /**
+     * What goes with the follow-up date. Kept only while there is a date:
+     * with no follow-up there is nothing to instruct or remind about.
+     */
+    public void setFollowUpDetails(String instructions, Integer reminderDays) {
+        this.followUpInstructions = followUpDate == null ? null : instructions;
+        this.followUpReminderDays = followUpDate == null ? null : reminderDays;
+    }
+
     public void sign(Instant now) {
         this.status = Status.FINALIZED;
         this.finalizedAt = now;
@@ -160,6 +176,14 @@ public class Prescription extends TenantOwnedEntity {
 
     public LocalDate getFollowUpDate() {
         return followUpDate;
+    }
+
+    public String getFollowUpInstructions() {
+        return followUpInstructions;
+    }
+
+    public Integer getFollowUpReminderDays() {
+        return followUpReminderDays;
     }
 
     public Status getStatus() {

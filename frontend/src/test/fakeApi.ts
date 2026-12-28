@@ -231,6 +231,7 @@ export function createFakeApi(options: { demoMode?: boolean } = {}) {
         slotTime: walkIn ? null : String(body.slotTime),
         type: body.type,
         status: walkIn ? 'CHECKED_IN' : 'BOOKED',
+        source: 'RECEPTION',
         tokenNumber: token,
         reason: body.reason ?? null,
         cancelReason: null,
@@ -312,6 +313,8 @@ export function createFakeApi(options: { demoMode?: boolean } = {}) {
         diagnosis: null,
         advice: null,
         followUpDate: null,
+        followUpInstructions: null,
+        followUpReminderDays: null,
         items: [],
         signedAt: null,
         createdAt: new Date().toISOString(),
@@ -355,6 +358,8 @@ export function createFakeApi(options: { demoMode?: boolean } = {}) {
       return json(200, prescriptionJson(prescription, user))
     }
 
+    if (path === '/online-booking/desk') return json(200, { bookings: [], requests: [] })
+
     // -- messages and reports
     if (path === '/notifications/provider') return json(200, { provider: options.demoMode ? 'MOCK' : 'DISABLED', enabled: Boolean(options.demoMode), simulated: Boolean(options.demoMode) })
     if (path === '/notifications' && method === 'GET') return json(200, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 })
@@ -379,6 +384,7 @@ export function createFakeApi(options: { demoMode?: boolean } = {}) {
           noShow: inRange.filter((a) => a.status === 'NO_SHOW').length,
         },
         newPatients: patients.length,
+        recalls: { due: 0, reminded: 0, booked: 0, completed: 0, closedWithoutVisit: 0, conversionPercent: null },
         revenueVisible: seesMoney,
         revenue: seesMoney ? { billed, collected, pending, collectedByMode: { CASH: 0, UPI: collected, CARD: 0 } } : null,
         daily: [{ date: from, appointments: inRange.length, completed: 0, cancelled: 0, noShow: 0, billed: seesMoney ? billed : null, collected: seesMoney ? collected : null }],

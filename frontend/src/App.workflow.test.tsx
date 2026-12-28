@@ -200,7 +200,7 @@ describe('role-based menus', () => {
     await screen.findByRole('heading', { level: 1, name: `Welcome, ${RECEPTIONIST.name}` })
 
     expect(menu().getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Dashboard', 'Queue', 'Appointments', 'Patients', 'Messages', 'Reports',
+      'Dashboard', 'Queue', 'Appointments', 'Patients', 'Patient Recall', 'Messages', 'Reports',
     ])
     expect(menu().queryByText('Settings')).not.toBeInTheDocument()
 
@@ -227,7 +227,8 @@ describe('role-based menus', () => {
     await screen.findByRole('heading', { level: 1, name: `Welcome, ${COLLEAGUE.name}` })
 
     expect(menu().getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Dashboard', 'Queue', 'Appointments', 'Patients', 'Messages', 'Reports', 'Clinic profile', 'Working hours',
+      'Dashboard', 'Queue', 'Appointments', 'Patients', 'Patient Recall', 'Messages', 'Reports',
+      'Clinic profile', 'Working hours',
     ])
     expect(menu().getByText('Settings')).toBeInTheDocument()
   })
@@ -273,7 +274,7 @@ describe('role-based menus', () => {
     const labels = (role: 'DOCTOR' | 'RECEPTIONIST') =>
       navigationFor({ role }).flatMap((group) => group.items.map((item) => item.label))
 
-    expect(labels('RECEPTIONIST')).toEqual(['Dashboard', 'Queue', 'Appointments', 'Patients', 'Messages', 'Reports'])
+    expect(labels('RECEPTIONIST')).toEqual(['Dashboard', 'Queue', 'Appointments', 'Patients', 'Patient Recall', 'Messages', 'Reports'])
     expect(labels('DOCTOR')).toEqual([...labels('RECEPTIONIST'), 'Clinic profile', 'Working hours'])
     expect(navigationFor({ role: 'DOCTOR', owner: true }).at(-1)?.items.map((item) => item.label)).toEqual([
       'Clinic profile',

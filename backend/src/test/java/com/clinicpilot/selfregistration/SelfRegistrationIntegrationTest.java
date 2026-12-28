@@ -72,7 +72,8 @@ class SelfRegistrationIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(get(PUBLIC + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clinicName").value("Synthetic Clinic A"))
-                .andExpect(jsonPath("$.*", hasSize(1)));
+                .andExpect(jsonPath("$.*", hasSize(2)))
+                .andExpect(jsonPath("$.bookingEnabled").value(false));
     }
 
     @Test

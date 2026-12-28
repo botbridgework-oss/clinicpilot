@@ -64,6 +64,7 @@ export function makeAppointment(overrides: Partial<Appointment> = {}): Appointme
     slotTime: '10:15:00',
     type: 'SCHEDULED',
     status: 'BOOKED',
+    source: 'RECEPTION',
     tokenNumber: null,
     reason: null,
     cancelReason: null,

@@ -36,6 +36,20 @@ export interface Report {
   appointments: { total: number; completed: number; cancelled: number; noShow: number }
   /** Registered in the range, clinic-wide: a doctor filter does not narrow it. */
   newPatients: number
+  /** Follow-ups whose date is in the range, and what became of them so far. */
+  recalls: {
+    due: number
+    /** A WhatsApp reminder was sent. */
+    reminded: number
+    /** The patient made a later appointment that was not cancelled. */
+    booked: number
+    /** The patient came back for a completed visit. */
+    completed: number
+    /** Staff marked it completed and the patient has not been back. */
+    closedWithoutVisit: number
+    /** Completed out of due; null when none were due. */
+    conversionPercent: number | null
+  }
   /** False for staff who may not see revenue; then `revenue` and `monthly` are null. */
   revenueVisible: boolean
   revenue: {

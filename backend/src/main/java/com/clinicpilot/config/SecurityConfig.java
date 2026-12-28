@@ -28,6 +28,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.SecurityFilterChain;
 
 import com.clinicpilot.security.JwtService;
+import com.clinicpilot.security.tenant.MembershipCheck;
 import com.clinicpilot.security.tenant.TenantContextFilter;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
@@ -38,7 +39,7 @@ public class SecurityConfig {
     private static final int MIN_SECRET_BYTES = 32;
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, MembershipCheck membership) throws Exception {
         http
                 // Stateless bearer tokens: no session and no cookie to protect with CSRF.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -51,6 +52,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/public/registration/**").permitAll()
                         // Online booking: the clinic's link, and the patient's private link to one booking.
                         .requestMatchers("/api/v1/public/booking/**", "/api/v1/public/bookings/**").permitAll()
+                        // A doctor registering a new clinic has no login yet.
+                        .requestMatchers("/api/v1/public/signup", "/api/v1/public/signup/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Liveness and database connection check. Details are
                         // shown only where management.endpoint.health.show-details allows.
@@ -60,7 +63,7 @@ public class SecurityConfig {
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 // Runs once the token is verified, so the clinic is known
                 // before any controller or transaction starts.
-                .addFilterAfter(new TenantContextFilter(), BearerTokenAuthenticationFilter.class);
+                .addFilterAfter(new TenantContextFilter(membership), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

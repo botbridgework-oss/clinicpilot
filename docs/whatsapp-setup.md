@@ -1,14 +1,14 @@
 # WhatsApp setup
 
-How to connect ClinicPilot to the Meta WhatsApp Cloud API, and how to run it without Meta for demos.
+How to connect Vaidyora to the Meta WhatsApp Cloud API, and how to run it without Meta for demos.
 
-> **Check before relying on this.** The ClinicPilot side of this document (settings, endpoints, template
+> **Check before relying on this.** The Vaidyora side of this document (settings, endpoints, template
 > parameters) describes the code as written. The steps inside Meta's own screens are written from general
 > knowledge of the platform; Meta renames and moves things often, so treat menu names as approximate and
 > follow Meta's current documentation where they differ. The integration has been tested against a stub of
 > the Cloud API, not against Meta itself.
 
-## What ClinicPilot sends
+## What Vaidyora sends
 
 | Message | When it is sent | Template |
 |---|---|---|
@@ -26,7 +26,7 @@ Rules that always apply:
 - Messages contain only the patient's name, the clinic's name, a date, a time and (for follow-ups) the
   clinic's phone number. They never contain the reason for the visit, a diagnosis, a prescription, notes or
   the doctor's name or speciality.
-- All clinics send from **one ClinicPilot WhatsApp number**; the clinic's name appears in the message text.
+- All clinics send from **one Vaidyora WhatsApp number**; the clinic's name appears in the message text.
 
 ## Modes
 
@@ -98,7 +98,7 @@ the repository, or in any `VITE_` variable.
 
 ### 1. Accounts and app
 
-1. Create or use a **Meta Business portfolio** for ClinicPilot and complete **business verification**.
+1. Create or use a **Meta Business portfolio** for Vaidyora and complete **business verification**.
    Unverified businesses are limited to a small number of recipients.
 2. At developers.facebook.com, create an app of type **Business** and add the **WhatsApp** product.
 3. This creates a WhatsApp Business Account (WABA) and a test phone number. The test number can only message
@@ -106,7 +106,7 @@ the repository, or in any `VITE_` variable.
 
 ### 2. The sending number
 
-1. In WhatsApp > API Setup, add ClinicPilot's real phone number and verify it by SMS or call. The number must
+1. In WhatsApp > API Setup, add Vaidyora's real phone number and verify it by SMS or call. The number must
    not be in use on the WhatsApp or WhatsApp Business mobile apps.
 2. Set the **display name** patients will see, and wait for its approval.
 3. Copy the **Phone number ID** into `WHATSAPP_PHONE_NUMBER_ID`.
@@ -125,7 +125,7 @@ The token shown on the API Setup page expires within a day. For the server:
 
 Clinic-initiated messages must use templates Meta has approved. In WhatsApp Manager > Message templates,
 create these three. The **names, the language and the order of the variables must match exactly**, because
-ClinicPilot fills the variables by position.
+Vaidyora fills the variables by position.
 
 - Category: **Utility** for all three.
 - Language: **English**, whose code is `en`. If you choose "English (US)" or "English (UK)" instead, the code
@@ -165,14 +165,14 @@ Approval usually takes minutes to a day. A message sent before its template is a
 
 ### 5. The webhook
 
-Meta calls ClinicPilot to report delivery and to pass on patients' replies.
+Meta calls Vaidyora to report delivery and to pass on patients' replies.
 
 1. The server must be reachable over **HTTPS** with a valid certificate.
-2. Start ClinicPilot in `meta` mode with the variables above set.
+2. Start Vaidyora in `meta` mode with the variables above set.
 3. In the Meta app, go to WhatsApp > Configuration > Webhook and enter:
    - **Callback URL:** `https://<your-api-host>/api/v1/webhooks/whatsapp`
    - **Verify token:** the value of `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
-4. Press Verify and save. Meta makes a `GET` request and ClinicPilot echoes the challenge.
+4. Press Verify and save. Meta makes a `GET` request and Vaidyora echoes the challenge.
 5. Under Webhook fields, subscribe to **`messages`**. That one field carries both delivery reports and
    incoming replies.
 6. Make sure the app is subscribed to the WhatsApp Business Account (it normally is once the system user is
@@ -244,7 +244,7 @@ Each message is one row in the `notifications` table, shown on the Messages scre
 | Messages screen says "WhatsApp is not set up" | Mode is `disabled`, the default |
 | Nothing is queued for a booking | Patient has not agreed to messages, it was a walk-in, or the mode is `disabled` |
 | Failed, code `132001` | Template name or language code does not match an approved template |
-| Failed, code `132000` | The template's number of variables differs from the four ClinicPilot sends |
+| Failed, code `132000` | The template's number of variables differs from the four Vaidyora sends |
 | Failed, code `131030` | The recipient is not in the app's list of allowed test numbers; add and verify it in API Setup |
 | Messages reach your phone instead of the patient | Test mode is on; remove `WHATSAPP_TEST_RECIPIENT` |
 | Failed, code `131026` | The number is not on WhatsApp, or cannot receive the message |

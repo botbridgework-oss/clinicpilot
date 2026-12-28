@@ -77,6 +77,17 @@ public class AuthService {
                 authenticated.toUserInfo(ref.clinicId()));
     }
 
+    /**
+     * Signs in someone who has just proved who they are another way (a clinic
+     * owner finishing registration). Call it as the user's clinic.
+     */
+    public LoginResponse startSession(UUID userId, UUID clinicId) {
+        UserRow user = loadUser(userId, false).stream().filter(UserRow::usable).findFirst()
+                .orElseThrow(InvalidLoginException::new);
+        JwtService.IssuedToken token = jwtService.issue(user.id(), clinicId, user.role(), user.fullName(), user.owner());
+        return new LoginResponse(token.value(), "Bearer", token.expiresInSeconds(), user.toUserInfo(clinicId));
+    }
+
     /** The signed-in user's profile. Runs inside the request's tenant. */
     public UserInfo me(CurrentUser currentUser) {
         return loadUser(currentUser.userId(), false).stream()

@@ -1,5 +1,5 @@
 /**
- * TEST ONLY. An in-memory stand-in for the ClinicPilot backend, answering the
+ * TEST ONLY. An in-memory stand-in for the Vaidyora backend, answering the
  * same URLs with the same JSON shapes, so the whole app can be driven
  * through its real screens in a test. It lives under src/test and is never
  * imported by application code, so it cannot reach a production build.
@@ -281,6 +281,7 @@ export function createFakeApi(options: { demoMode?: boolean } = {}) {
     }
 
     // -- prescriptions
+    if (path === '/medicines' && method === 'GET') return json(200, [])
     match = /^\/appointments\/([^/]+)\/prescription$/.exec(path)
     if (match && method === 'GET') {
       const appointment = appointments.find((candidate) => candidate.id === match![1])

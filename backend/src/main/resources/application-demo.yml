@@ -7,6 +7,9 @@ spring:
 clinicpilot:
   phone:
     allow-test-range: true
+  # Without an email service, registration codes appear in the server log.
+  signup:
+    email-provider: ${SIGNUP_EMAIL_PROVIDER:log}
   # Demo runs never contact WhatsApp.
   whatsapp:
     provider: mock

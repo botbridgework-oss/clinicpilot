@@ -1,9 +1,11 @@
 import { FileText, Loader2, Plus, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 
 import { FollowUpFields } from '@/components/appointments/FollowUpFields'
 import { PageHeader } from '@/components/PageHeader'
+import { MedicineNameInput } from '@/components/prescriptions/MedicineNameInput'
+import { buildMedicineOptions } from '@/components/prescriptions/medicineSearch'
 import { PdfPreviewDialog } from '@/components/prescriptions/PdfPreviewDialog'
 import {
   draftProblem,
@@ -25,6 +27,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 import {
   useCreatePrescription,
   useDiscardPrescription,
+  useMedicineNames,
   usePrescription,
   useSavePrescription,
   useSignPrescription,
@@ -224,6 +227,9 @@ function Editor({ prescription }: { prescription: Prescription }) {
   const save = useSavePrescription(prescription.id)
   const sign = useSignPrescription(prescription.id)
   const discard = useDiscardPrescription(prescription.id)
+  // Loaded with the page. Until it arrives, or if it fails, the common names are suggested.
+  const clinicMedicines = useMedicineNames().data
+  const medicineOptions = useMemo(() => buildMedicineOptions(clinicMedicines ?? []), [clinicMedicines])
 
   const [form, setForm] = useState<DraftForm>(() => {
     const initial = toDraftForm(prescription)
@@ -350,13 +356,23 @@ function Editor({ prescription }: { prescription: Prescription }) {
                       <label htmlFor={`rx-${row.key}-${field}`} className="mb-1 block text-xs font-medium text-muted-foreground">
                         {label}
                       </label>
-                      <Input
-                        id={`rx-${row.key}-${field}`}
-                        autoComplete="off"
-                        maxLength={field === 'medicineName' ? 200 : field === 'instructions' ? 300 : 100}
-                        value={row[field]}
-                        onChange={(event) => changeRow(row.key, { [field]: event.target.value })}
-                      />
+                      {field === 'medicineName' ? (
+                        <MedicineNameInput
+                          id={`rx-${row.key}-${field}`}
+                          value={row.medicineName}
+                          options={medicineOptions}
+                          onChange={(medicineName) => changeRow(row.key, { medicineName })}
+                          onPicked={() => document.getElementById(`rx-${row.key}-dosage`)?.focus()}
+                        />
+                      ) : (
+                        <Input
+                          id={`rx-${row.key}-${field}`}
+                          autoComplete="off"
+                          maxLength={field === 'instructions' ? 300 : 100}
+                          value={row[field]}
+                          onChange={(event) => changeRow(row.key, { [field]: event.target.value })}
+                        />
+                      )}
                     </div>
                   ))}
                   <div className="flex items-end sm:col-span-2 sm:justify-end">

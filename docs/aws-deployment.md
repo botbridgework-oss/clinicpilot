@@ -1,6 +1,6 @@
-# Deploying ClinicPilot on AWS
+# Deploying Vaidyora on AWS
 
-ClinicPilot is deployed as two Docker images. The database stays where it is (Supabase PostgreSQL).
+Vaidyora is deployed as two Docker images. The database stays where it is (Supabase PostgreSQL).
 
 | Image | Built from | What it does |
 |---|---|---|
@@ -50,6 +50,7 @@ All settings are environment variables. The full list with comments is in `deplo
 | `CLINICPILOT_JWT_SECRET` | yes | Signs sign-in tokens |
 | `SITE_ADDRESS` | UI | Your domain name, or `:80` behind a load balancer |
 | `API_UPSTREAM` | UI | Where the UI finds the API, as `host:port`. Default `api:8080` |
+| `SIGNUP_EMAIL_PROVIDER`, `BREVO_API_KEY`, `SIGNUP_SENDER_EMAIL` | no | Set the first to `brevo` to open "Register Your Clinic"; closed otherwise |
 | `CLINICPILOT_WHATSAPP_PROVIDER`, `WHATSAPP_*` | no | See [whatsapp-setup.md](whatsapp-setup.md) |
 
 At startup the API applies any migration in `database/migrations` that the database does not have yet. It

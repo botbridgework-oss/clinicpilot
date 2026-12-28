@@ -18,6 +18,8 @@ interface AuthContextValue {
    */
   sessionEnd: SessionEnd
   login: (phone: string, password: string) => Promise<void>
+  /** Signs in with a session the server has already issued (a clinic just registered). */
+  startSession: (session: Session) => void
   logout: () => void
 }
 
@@ -43,14 +45,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => endSession('signed-out'), [endSession])
 
-  const login = useCallback(
-    async (phone: string, password: string) => {
-      const next = await authService.login(phone, password)
+  const startSession = useCallback(
+    (next: Session) => {
       queryClient.clear()
       authService.saveSession(next)
       setSession(next)
     },
     [queryClient],
+  )
+
+  const login = useCallback(
+    async (phone: string, password: string) => startSession(await authService.login(phone, password)),
+    [startSession],
   )
 
   // Give the HTTP layer the current token and a way to end an expired session.
@@ -62,8 +68,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   })
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user: session?.user ?? null, sessionEnd, login, logout }),
-    [session, sessionEnd, login, logout],
+    () => ({ user: session?.user ?? null, sessionEnd, login, startSession, logout }),
+    [session, sessionEnd, login, startSession, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

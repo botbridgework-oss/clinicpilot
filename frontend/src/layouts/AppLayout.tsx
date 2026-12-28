@@ -119,7 +119,7 @@ function Sidebar({ user, clinicName }: { user: UserInfo; clinicName: string }) {
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold leading-tight">{clinicName}</span>
-          <span className="block text-xs text-muted-foreground">ClinicPilot</span>
+          <span className="block text-xs text-muted-foreground">Vaidyora</span>
         </span>
       </Link>
       <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto p-3">

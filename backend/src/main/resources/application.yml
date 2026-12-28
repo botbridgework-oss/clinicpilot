@@ -51,6 +51,18 @@ clinicpilot:
     max-failed-attempts: 5
     lock-duration: 15m
 
+  # "Register your clinic" on the login page. The doctor's email is verified
+  # with a code, so registration is open only when codes can be delivered.
+  #   disabled  registration is closed (default)
+  #   log       demo only: the code is written to the server log
+  #   brevo     Brevo's HTTPS email API; needs the two values below
+  signup:
+    email-provider: ${SIGNUP_EMAIL_PROVIDER:disabled}
+    brevo-api-key: ${BREVO_API_KEY:}
+    # Must be a sender verified in Brevo.
+    sender-email: ${SIGNUP_SENDER_EMAIL:}
+    sender-name: ${SIGNUP_SENDER_NAME:Vaidyora}
+
   # WhatsApp messages (confirmations, reminders, follow-ups).
   #   disabled  nothing is queued or sent (default)
   #   mock      for local demos: messages are simulated and never leave this machine

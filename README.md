@@ -1,6 +1,7 @@
-# ClinicPilot
+# Vaidyora
 
-Clinic practice management system.
+Clinic practice management system. (Internal names, such as the `com.clinicpilot` package and the
+`CLINICPILOT_*` settings, keep the original project name.)
 
 - `frontend/` - web client
 - `backend/` - Java API (`com.clinicpilot`)
@@ -22,6 +23,7 @@ Backend (Java 17; needs a PostgreSQL database and these environment variables):
 | `CLINICPILOT_DB_OWNER_USER` / `CLINICPILOT_DB_OWNER_PASSWORD` | Schema owner; Flyway migrates as this user |
 | `CLINICPILOT_DB_USER` / `CLINICPILOT_DB_PASSWORD` | API login user; must be a member of `clinicpilot_app` and must not own the tables |
 | `CLINICPILOT_JWT_SECRET` | At least 32 bytes; signs access tokens |
+| `SIGNUP_EMAIL_PROVIDER` | Optional: `disabled` (default) or `brevo`, for "Register Your Clinic". `brevo` needs `BREVO_API_KEY` and `SIGNUP_SENDER_EMAIL` (a sender verified in Brevo) |
 | `CLINICPILOT_WHATSAPP_PROVIDER` | Optional: `disabled` (default), `mock` or `meta`. See [docs/whatsapp-setup.md](docs/whatsapp-setup.md) |
 
 ```

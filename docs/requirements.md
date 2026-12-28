@@ -1,1 +1,1 @@
-# ClinicPilot Requirements
+# Vaidyora Requirements

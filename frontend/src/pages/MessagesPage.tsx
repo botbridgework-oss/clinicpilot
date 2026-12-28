@@ -188,7 +188,7 @@ function ProviderBanner({ provider }: { provider: ProviderStatus | undefined }) 
     return (
       <div className="mb-4">
         <Alert tone="warning" title="WhatsApp is not set up">
-          No messages are being queued or sent. Ask whoever runs ClinicPilot for your clinic to connect WhatsApp.
+          No messages are being queued or sent. Ask whoever runs Vaidyora for your clinic to connect WhatsApp.
         </Alert>
       </div>
     )

@@ -50,3 +50,46 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
+
+/* Public website header. Without motion everything simply stands in its final place. */
+.site-pulse {
+  mask-image: linear-gradient(to right, transparent, black 25%, black 75%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-menu {
+    animation: site-menu-in 160ms ease-out;
+  }
+  .site-pulse-lead,
+  .site-pulse-tail {
+    transform-origin: left;
+    animation: site-pulse-line 350ms linear both;
+  }
+  .site-pulse-beat {
+    stroke-dasharray: 1;
+    animation: site-pulse-beat 700ms linear 350ms both;
+  }
+  .site-pulse-tail {
+    animation-delay: 1050ms;
+  }
+}
+
+@keyframes site-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes site-pulse-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes site-pulse-beat {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

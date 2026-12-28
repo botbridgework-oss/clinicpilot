@@ -8,6 +8,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.clinicpilot.security.CurrentUser;
 import com.clinicpilot.security.JwtService;
 
 import jakarta.servlet.FilterChain;
@@ -17,9 +18,16 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Sets the clinic for the request from the verified access token, and clears
- * it when the request ends. The clinic is never read from the request itself.
+ * it when the request ends. The clinic is never read from the request itself,
+ * and a token whose user no longer belongs to that clinic is refused.
  */
 public class TenantContextFilter extends OncePerRequestFilter {
+
+    private final MembershipCheck membership;
+
+    public TenantContextFilter(MembershipCheck membership) {
+        this.membership = membership;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -31,6 +39,11 @@ public class TenantContextFilter extends OncePerRequestFilter {
         }
         TenantContext.set(clinicId);
         try {
+            if (!membership.isMember(CurrentUser.from(
+                    ((JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication()).getToken()))) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
             filterChain.doFilter(request, response);
         } finally {
             TenantContext.clear();

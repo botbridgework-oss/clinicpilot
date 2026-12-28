@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
+import { listMedicineNames } from '@/services/medicines'
 import {
   createPrescription,
   discardPrescription,
@@ -35,6 +36,16 @@ export function usePrescriptionHistory(patientId: string | undefined) {
     queryKey: ['prescriptions', 'history', patientId],
     queryFn: ({ signal }) => listPrescriptionHistory(patientId as string, signal),
     enabled: Boolean(patientId),
+  })
+}
+
+/** The clinic's medicine names, kept for the session so reopening the editor needs no request. */
+export function useMedicineNames() {
+  return useQuery({
+    queryKey: ['medicines'],
+    queryFn: ({ signal }) => listMedicineNames(signal),
+    staleTime: 30 * 60_000,
+    gcTime: Infinity,
   })
 }
 
@@ -78,7 +89,11 @@ export function useSignPrescription(id: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (version: number) => signPrescription(id, version),
-    onSuccess: (prescription) => Promise.all([remember(queryClient, prescription), visitChanged(queryClient)]),
+    onSuccess: (prescription) => {
+      // Names in the signed prescription are suggested from now on.
+      void queryClient.invalidateQueries({ queryKey: ['medicines'] })
+      return Promise.all([remember(queryClient, prescription), visitChanged(queryClient)])
+    },
   })
 }
 

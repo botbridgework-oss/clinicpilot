@@ -1,12 +1,15 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 
+import { SiteLayout } from '@/components/site/SiteLayout'
 import { useAuth } from '@/hooks/useAuth'
 import { AppLayout } from '@/layouts/AppLayout'
 import { canOpen } from '@/lib/navigation'
 import { AppointmentsPage } from '@/pages/AppointmentsPage'
 import { BookAppointmentPage } from '@/pages/BookAppointmentPage'
 import { ClinicSettingsPage } from '@/pages/ClinicSettingsPage'
+import { ContactPage } from '@/pages/ContactPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { FeaturesPage } from '@/pages/FeaturesPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ManageBookingPage } from '@/pages/ManageBookingPage'
 import { MessagesPage } from '@/pages/MessagesPage'
@@ -19,6 +22,7 @@ import { QrRegistrationPage } from '@/pages/QrRegistrationPage'
 import { QueuePage } from '@/pages/QueuePage'
 import { RecallsPage } from '@/pages/RecallsPage'
 import { SelfRegistrationPage } from '@/pages/SelfRegistrationPage'
+import { RegisterClinicPage } from '@/pages/RegisterClinicPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { StaffPage } from '@/pages/StaffPage'
 import { WorkingHoursPage } from '@/pages/WorkingHoursPage'
@@ -26,7 +30,13 @@ import { WorkingHoursPage } from '@/pages/WorkingHoursPage'
 export function App() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
+      {/* The public website: sign-in, a doctor registering a new clinic, and what we do. */}
+      <Route element={<SiteLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register-clinic" element={<RegisterClinicPage />} />
+        <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+      </Route>
       {/* Public: what a patient's phone opens from the clinic's QR code. */}
       <Route path="/register/:token" element={<SelfRegistrationPage />} />
       {/* Public: booking on the same token, and the private page of one booking. */}

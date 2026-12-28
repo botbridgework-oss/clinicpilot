@@ -1,4 +1,4 @@
-# Runs ClinicPilot (API + web) on one server, for example an AWS EC2 instance.
+# Runs Vaidyora (API + web) on one server, for example an AWS EC2 instance.
 #
 #   cd deploy
 #   copy .env.example to .env and fill it in       (.env is ignored by git)

@@ -18,7 +18,7 @@ export interface Session {
   user: UserInfo
 }
 
-interface LoginResponse {
+export interface LoginResponse {
   accessToken: string
   tokenType: string
   expiresInSeconds: number
@@ -33,6 +33,10 @@ export async function login(phone: string, password: string): Promise<Session> {
     body: { phone, password },
     anonymous: true,
   })
+  return toSession(response)
+}
+
+export function toSession(response: LoginResponse): Session {
   return {
     accessToken: response.accessToken,
     expiresAt: Date.now() + response.expiresInSeconds * 1000,

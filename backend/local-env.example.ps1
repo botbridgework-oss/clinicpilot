@@ -28,6 +28,13 @@ $env:CLINICPILOT_JWT_SECRET = 'YOUR-RANDOM-SECRET-AT-LEAST-32-CHARACTERS'
 # true:  Flyway applies database/migrations as SUPABASE_DB_USER.
 $env:CLINICPILOT_FLYWAY_ENABLED = 'false'
 
+# --- Clinic registration ("Register Your Clinic") ----------------------------
+# 'brevo' emails real codes. With the 'demo' profile use 'log': the code
+# appears in the server log.
+$env:SIGNUP_EMAIL_PROVIDER         = 'disabled'
+$env:BREVO_API_KEY                 = 'YOUR-BREVO-API-KEY'
+$env:SIGNUP_SENDER_EMAIL           = 'YOUR-VERIFIED-SENDER@example.com'
+
 # --- WhatsApp (Meta Cloud API). See docs/whatsapp-setup.md -------------------
 # 'disabled' (default) queues and sends nothing. Change to 'meta' once the
 # values below are filled in, and start with the 'local' profile only (the

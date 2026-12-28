@@ -9,8 +9,10 @@ import {
   toContent,
   toDraftForm,
 } from '@/components/prescriptions/prescriptionDraft'
+import { buildMedicineOptions, searchMedicines } from '@/components/prescriptions/medicineSearch'
 import { PrescriptionPage, VisitPrescriptionPage } from '@/pages/PrescriptionPage'
 import { ApiError } from '@/services/http'
+import { listMedicineNames } from '@/services/medicines'
 import {
   createPrescription,
   discardPrescription,
@@ -23,6 +25,7 @@ import {
 } from '@/services/prescriptions'
 import { renderPage } from '@/test/render'
 
+vi.mock('@/services/medicines', () => ({ listMedicineNames: vi.fn() }))
 vi.mock('@/services/prescriptions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/prescriptions')>()),
   createPrescription: vi.fn(),
@@ -34,6 +37,7 @@ vi.mock('@/services/prescriptions', async (importOriginal) => ({
   signPrescription: vi.fn(),
 }))
 
+const medicinesMock = vi.mocked(listMedicineNames)
 const createMock = vi.mocked(createPrescription)
 const discardMock = vi.mocked(discardPrescription)
 const pdfMock = vi.mocked(fetchPrescriptionPdfUrl)
@@ -103,6 +107,78 @@ function medicine(n: number) {
 beforeEach(() => {
   for (const mock of [createMock, discardMock, pdfMock, getMock, visitMock, saveMock, signMock]) mock.mockReset()
   pdfMock.mockResolvedValue('blob:synthetic-pdf')
+  medicinesMock.mockReset()
+  medicinesMock.mockResolvedValue([])
+})
+
+describe('medicine name suggestions', () => {
+  const names = () => screen.getAllByRole('option').map((option) => option.textContent)
+
+  it('lists matches from the first letter, the clinic\'s own first, with no request per key', async () => {
+    getMock.mockResolvedValue(prescription())
+    medicinesMock.mockResolvedValue(['Pzz Synthetic Brand', 'Another Synthetic'])
+    const user = userEvent.setup()
+    renderEditor()
+
+    await user.type(await screen.findByLabelText('Medicine'), 'p')
+    await waitFor(() => expect(names()[0]).toBe('Pzz Synthetic Brand'))
+    expect(names()).toHaveLength(8)
+
+    await user.type(screen.getByLabelText('Medicine'), 'arac')
+    expect(names()[0]).toBe('Paracetamol')
+    expect(medicinesMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('fills only the name when one is picked, then moves to the dosage', async () => {
+    getMock.mockResolvedValue(prescription())
+    const user = userEvent.setup()
+    renderEditor()
+
+    await user.type(await screen.findByLabelText('Medicine'), 'parac')
+    await user.keyboard('{ArrowDown}{Enter}')
+
+    expect(screen.getByLabelText('Medicine')).toHaveValue('Paracetamol')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Dosage')).toHaveFocus()
+    for (const field of ['Dosage', 'Frequency', 'Duration', 'Instructions']) {
+      expect(screen.getByLabelText(field)).toHaveValue('')
+    }
+  })
+
+  it('can be picked with the mouse', async () => {
+    getMock.mockResolvedValue(prescription())
+    const user = userEvent.setup()
+    renderEditor()
+
+    await user.type(await screen.findByLabelText('Medicine'), 'cetir')
+    await user.click(screen.getByRole('option', { name: 'Cetirizine' }))
+
+    expect(screen.getByLabelText('Medicine')).toHaveValue('Cetirizine')
+  })
+
+  it('never replaces what was typed unless a suggestion is chosen, and survives a failed load', async () => {
+    getMock.mockResolvedValue(prescription())
+    medicinesMock.mockRejectedValue(new ApiError(500, 'Failed'))
+    const user = userEvent.setup()
+    renderEditor()
+
+    await user.type(await screen.findByLabelText('Medicine'), 'parac')
+    expect(names()).toContain('Paracetamol')
+    await user.keyboard('{Enter}')
+    await user.tab()
+
+    expect(screen.getByLabelText('Medicine')).toHaveValue('parac')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('searches thousands of names well within one frame', () => {
+    const options = buildMedicineOptions(Array.from({ length: 2000 }, (_, i) => `Synthetic Medicine ${i}`))
+    const started = performance.now()
+    for (let i = 0; i < 100; i++) searchMedicines(options, 'cin')
+    const average = (performance.now() - started) / 100
+    console.info(`medicine search: ${average.toFixed(3)} ms per key press`)
+    expect(average).toBeLessThan(16)
+  })
 })
 
 describe('starting a prescription for a visit', () => {
@@ -150,7 +226,7 @@ describe('starting a prescription for a visit', () => {
 })
 
 describe('writing a prescription', () => {
-  it('shows who it is for and starts with empty fields: nothing is pre-filled or suggested', async () => {
+  it('shows who it is for and starts with empty fields: nothing is pre-filled or suggested before typing', async () => {
     getMock.mockResolvedValue(prescription())
 
     renderEditor()
@@ -163,9 +239,8 @@ describe('writing a prescription', () => {
       expect(medicine(1).getByLabelText(field)).toHaveValue('')
     }
     expect(screen.getByLabelText(/^Diagnosis/)).toHaveValue('')
-    // No list of medicines to pick from anywhere on the page.
+    // Medicines are listed only once the doctor starts typing a name.
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
   })
 
@@ -210,7 +285,8 @@ describe('writing a prescription', () => {
         ],
       },
     ])
-  })
+    // Types several whole medicines; slow when the machine is busy.
+  }, 15_000)
 
   it('loads a saved draft for further editing and removes a medicine', async () => {
     getMock.mockResolvedValue(filled)

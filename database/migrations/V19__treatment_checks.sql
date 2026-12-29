@@ -13,13 +13,16 @@
 --     in the style of V14: owner's rights, returns a clinic id only.
 --
 -- Changes no existing row. The two constraints are replaced by wider ones.
+--
+-- Safe to run on a database that already has all of it: it was once applied
+-- by hand, outside Flyway, so every step allows for what is already there.
 -- =============================================================================
 
-ALTER TABLE clinics ADD COLUMN treatment_checks_enabled boolean NOT NULL DEFAULT false;
+ALTER TABLE clinics ADD COLUMN IF NOT EXISTS treatment_checks_enabled boolean NOT NULL DEFAULT false;
 
 ALTER TABLE notifications
-    DROP CONSTRAINT notifications_type_valid,
-    DROP CONSTRAINT notifications_source_present;
+    DROP CONSTRAINT IF EXISTS notifications_type_valid,
+    DROP CONSTRAINT IF EXISTS notifications_source_present;
 
 ALTER TABLE notifications
     ADD CONSTRAINT notifications_type_valid
@@ -28,7 +31,7 @@ ALTER TABLE notifications
         (type IN ('APPOINTMENT_CONFIRMATION', 'APPOINTMENT_REMINDER', 'TREATMENT_CHECK') AND appointment_id IS NOT NULL)
         OR (type = 'FOLLOW_UP' AND (appointment_id IS NOT NULL OR prescription_id IS NOT NULL)));
 
-CREATE TABLE treatment_checks (
+CREATE TABLE IF NOT EXISTS treatment_checks (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     clinic_id      uuid        NOT NULL REFERENCES clinics (id),
     appointment_id uuid        NOT NULL,
@@ -58,19 +61,20 @@ CREATE TABLE treatment_checks (
     CONSTRAINT treatment_checks_handled_after_answer CHECK (handled_at IS NULL OR answer IS NOT NULL)
 );
 
-CREATE INDEX treatment_checks_answered_idx ON treatment_checks (clinic_id, answered_at) WHERE answer IS NOT NULL;
+CREATE INDEX IF NOT EXISTS treatment_checks_answered_idx ON treatment_checks (clinic_id, answered_at) WHERE answer IS NOT NULL;
 
-CREATE TRIGGER treatment_checks_set_updated_at BEFORE UPDATE ON treatment_checks
+CREATE OR REPLACE TRIGGER treatment_checks_set_updated_at BEFORE UPDATE ON treatment_checks
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- Nothing here is ever deleted.
 GRANT SELECT, INSERT, UPDATE ON treatment_checks TO clinicpilot_app;
 
 ALTER TABLE treatment_checks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON treatment_checks;
 CREATE POLICY tenant_isolation ON treatment_checks
     USING (clinic_id = current_clinic_id()) WITH CHECK (clinic_id = current_clinic_id());
 
-CREATE FUNCTION treatment_check_find_clinic(p_token_hash text)
+CREATE OR REPLACE FUNCTION treatment_check_find_clinic(p_token_hash text)
     RETURNS SETOF uuid
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path = public, pg_temp AS

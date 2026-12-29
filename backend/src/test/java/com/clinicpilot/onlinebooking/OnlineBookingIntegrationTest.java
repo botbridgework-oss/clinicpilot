@@ -379,6 +379,28 @@ class OnlineBookingIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void thePrivateLinkShowsThePlaceInTodaysQueueInNumbersOnly() throws Exception {
+        String asha = read(bookOnline(booking("Asha Synthetic", "0000000111", TODAY, "12:15")))
+                .get("manageToken").asText();
+        mockMvc.perform(get(MANAGE + asha)).andExpect(status().isOk()).andExpect(jsonPath("$.queue").doesNotExist());
+
+        String first = read(deskBooks(register("Ravi Synthetic", "0000000112"), TODAY, "11:00")).get("id").asText();
+        String second = read(deskBooks(register("Chitra Synthetic", "0000000113"), TODAY, "11:15")).get("id").asText();
+        String mine = ownerJdbc.queryForObject("select appointment_id::text from online_bookings", String.class);
+        String after = read(deskBooks(register("Dev Synthetic", "0000000114"), TODAY, "11:30")).get("id").asText();
+        for (String visit : List.of(first, second, mine, after)) {
+            as(receptionistA, post("/api/v1/appointments/" + visit + "/check-in")).andExpect(status().isOk());
+        }
+        mockMvc.perform(get(MANAGE + asha)).andExpect(jsonPath("$.queue.token").value(3))
+                .andExpect(jsonPath("$.queue.ahead").value(2)).andExpect(jsonPath("$.queue.nowSeeing").doesNotExist());
+
+        as(ownerA, post("/api/v1/appointments/" + first + "/start")).andExpect(status().isOk());
+        String page = mockMvc.perform(get(MANAGE + asha)).andExpect(jsonPath("$.queue.ahead").value(1))
+                .andExpect(jsonPath("$.queue.nowSeeing").value(1)).andReturn().getResponse().getContentAsString();
+        assertThat(page).doesNotContain("Ravi", "Chitra", "Dev", "Asha");
+    }
+
+    @Test
     void aCancellationWaitsForTheDeskToAccept() throws Exception {
         String manage = ashaBooks();
         send(MANAGE + manage + "/cancel-request", Map.of("note", "Travelling")).andExpect(status().isOk())

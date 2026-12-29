@@ -48,6 +48,7 @@ import com.clinicpilot.onlinebooking.OnlineBookingDtos.FreeDay;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.OnlineBookingRequest;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.PublicBookingPage;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.PublicDoctor;
+import com.clinicpilot.onlinebooking.OnlineBookingDtos.QueueView;
 import com.clinicpilot.onlinebooking.OnlineBookingDtos.RescheduleBookingRequest;
 import com.clinicpilot.patient.PatientService;
 import com.clinicpilot.security.tenant.TenantContext;
@@ -314,7 +315,27 @@ public class PublicBookingService {
         Clinic clinic = clinic();
         return new BookingView(clinic.name(), clinic.phone(), booking.doctorId(), booking.doctorName(),
                 booking.date(), booking.time(), booking.status(), open, open && desk.settings().enabled(),
-                requests.isEmpty() ? null : requests.get(0));
+                requests.isEmpty() ? null : requests.get(0), queue(booking));
+    }
+
+    /** The same order as the staff queue: one line per doctor and day, by token. */
+    private QueueView queue(Booking booking) {
+        return jdbc.query("""
+                        select mine.token_number,
+                               count(*) filter (where other.status = 'CHECKED_IN'
+                                                  and other.token_number < mine.token_number) as ahead,
+                               max(other.token_number) filter (where other.status = 'IN_CONSULTATION') as now_seeing
+                        from appointments mine
+                        join appointments other on other.clinic_id = mine.clinic_id
+                             and other.doctor_id = mine.doctor_id and other.appointment_date = mine.appointment_date
+                        where mine.clinic_id = ? and mine.id = ? and mine.appointment_date = ?
+                          and mine.status in ('CHECKED_IN', 'IN_CONSULTATION')
+                        group by mine.token_number
+                        """,
+                        (rs, n) -> new QueueView(rs.getInt("token_number"), rs.getInt("ahead"),
+                                rs.getObject("now_seeing", Integer.class)),
+                        TenantContext.require(), booking.appointmentId(), Date.valueOf(LocalDate.now(clock)))
+                .stream().findFirst().orElse(null);
     }
 
     /** @param lock hold the booking until the transaction ends, so two requests run one after the other */

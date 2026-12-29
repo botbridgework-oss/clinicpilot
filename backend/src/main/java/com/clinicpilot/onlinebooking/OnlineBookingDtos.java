@@ -77,7 +77,17 @@ public final class OnlineBookingDtos {
     /** One booking as its private link shows it: the time and the doctor, and no name or number. */
     public record BookingView(String clinicName, String clinicPhone, UUID doctorId, String doctorName,
                               LocalDate date, LocalTime time, String status, boolean canRequestChange,
-                              boolean canReschedule, ChangeView lastRequest) {
+                              boolean canReschedule, ChangeView lastRequest, QueueView queue) {
+    }
+
+    /**
+     * The patient's place in today's queue, from check-in until the visit
+     * ends; numbers only, never who else is waiting.
+     *
+     * @param ahead     patients waiting with a lower token for the same doctor
+     * @param nowSeeing the token with the doctor, or null when nobody is
+     */
+    public record QueueView(int token, int ahead, Integer nowSeeing) {
     }
 
     public record ChangeView(String type, LocalDate requestedDate, LocalTime requestedTime, String status) {

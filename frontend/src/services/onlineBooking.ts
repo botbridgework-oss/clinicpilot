@@ -50,6 +50,8 @@ export interface BookingView {
     requestedTime: string | null
     status: 'PENDING' | 'ACCEPTED' | 'DECLINED'
   } | null
+  /** Today's queue, from check-in until the visit ends. nowSeeing: the token with the doctor. */
+  queue?: { token: number; ahead: number; nowSeeing: number | null } | null
 }
 
 /** The clinic's booking page, on the same token as its QR code. */

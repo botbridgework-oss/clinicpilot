@@ -185,6 +185,20 @@ describe('a doctor’s own page', () => {
 describe('the private page of a booking', () => {
   const render = () => renderPage(<ManageBookingPage />, { route: '/booking/private-1', path: '/booking/:manageToken' })
 
+  it('shows the token and how many are waiting ahead after check-in', async () => {
+    vi.mocked(getBooking).mockResolvedValue({
+      ...view,
+      status: 'CHECKED_IN',
+      canRequestChange: false,
+      queue: { token: 11, ahead: 4, nowSeeing: 6 },
+    })
+    render()
+    const place = await screen.findByRole('region', { name: 'Your place in the queue' })
+    expect(place).toHaveTextContent('11')
+    expect(place).toHaveTextContent('4 people waiting ahead of you')
+    expect(place).toHaveTextContent('Now with the doctor: token 6')
+  })
+
   it('shows the appointment and sends a cancellation request', async () => {
     const user = userEvent.setup()
     vi.mocked(requestCancellation).mockResolvedValue({

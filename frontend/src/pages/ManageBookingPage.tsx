@@ -12,6 +12,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatLongDate, formatTime } from '@/lib/datetime'
+import { todayIsoDate } from '@/lib/format'
 import { formatPhone } from '@/lib/phone'
 import { STATUS_LABELS } from '@/services/appointments'
 import { ApiError, errorMessage } from '@/services/http'
@@ -39,6 +40,9 @@ export function ManageBookingPage() {
     queryFn: ({ signal }) => getBooking(manageToken, signal),
     retry: false,
     staleTime: 0,
+    // On the day, the queue moves while the patient waits.
+    refetchInterval: ({ state }) =>
+      state.data?.date === todayIsoDate() && ['BOOKED', 'CHECKED_IN'].includes(state.data.status) ? 20_000 : false,
   })
   const [asking, setAsking] = useState<'cancel' | 'reschedule' | null>(null)
   const [copied, setCopied] = useState(false)
@@ -74,6 +78,7 @@ export function ManageBookingPage() {
               <p className="mt-3 text-lg font-semibold">Your appointment is booked</p>
             </div>
           )}
+          <QueuePlace view={view} />
           <dl className="space-y-2 text-sm">
             <Line label="Doctor" value={view.doctorName} />
             <Line label="Date" value={formatLongDate(view.date)} />
@@ -133,6 +138,38 @@ export function ManageBookingPage() {
         </a>
       </p>
     </PublicShell>
+  )
+}
+
+/** The patient's token and how many are waiting before them. */
+function QueuePlace({ view }: { view: BookingView }) {
+  if (view.status === 'BOOKED' && view.date === todayIsoDate()) {
+    return (
+      <p className="rounded-md bg-muted px-3 py-2 text-sm">
+        When you arrive, check in at the reception. Your token and place in the queue will then show here.
+      </p>
+    )
+  }
+  if (!view.queue) return null
+  const { token, ahead, nowSeeing } = view.queue
+  return (
+    <section aria-label="Your place in the queue" className="rounded-lg bg-primary-soft p-4 text-center">
+      <p className="text-sm font-medium text-primary-hover">Your token</p>
+      <p className="text-5xl font-bold tabular-nums text-primary-hover">{token}</p>
+      <p role="status" className="mt-2 text-lg font-semibold">
+        {view.status === 'IN_CONSULTATION'
+          ? 'It is your turn. Please go in.'
+          : ahead === 0
+            ? 'You are next'
+            : `${ahead} ${ahead === 1 ? 'person' : 'people'} waiting ahead of you`}
+      </p>
+      {view.status !== 'IN_CONSULTATION' && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {nowSeeing !== null && `Now with the doctor: token ${nowSeeing}. `}
+          This updates by itself. The order can change, so please stay close to the clinic.
+        </p>
+      )}
+    </section>
   )
 }
 

@@ -29,7 +29,7 @@ export function ProductPreview() {
   const [chosen, setChosen] = useState(0)
   const { caption, screen } = TABS[chosen]
   return (
-    <section aria-label="A look inside Vaidyora" className="flex min-w-0 flex-col">
+    <section aria-label="A look inside Clinisutra" className="flex min-w-0 flex-col">
       <div className="flex-1 overflow-hidden rounded-2xl border border-border bg-card shadow-xl">
         <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
           <p className="font-semibold">{caption}</p>

@@ -85,7 +85,7 @@ class SignupMailConfigTest {
         });
         server.start();
         try {
-            SignupProperties untidy = new SignupProperties("brevo", " synthetic-key\n", " \"sender@example.test\" ", "Vaidyora");
+            SignupProperties untidy = new SignupProperties("brevo", " synthetic-key\n", " \"sender@example.test\" ", "Clinisutra");
             BrevoMailer brevo = new BrevoMailer(RestClient.builder().requestFactory(new SimpleClientHttpRequestFactory()),
                     untidy, "http://127.0.0.1:" + server.getAddress().getPort() + "/");
             assertThatThrownBy(() -> brevo.sendCode("doctor@example.test", "123456"))

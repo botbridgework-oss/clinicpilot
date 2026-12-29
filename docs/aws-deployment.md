@@ -1,6 +1,6 @@
-# Deploying Vaidyora on AWS
+# Deploying Clinisutra on AWS
 
-Vaidyora is deployed as two Docker images. The database stays where it is (Supabase PostgreSQL).
+Clinisutra is deployed as two Docker images. The database stays where it is (Supabase PostgreSQL).
 
 | Image | Built from | What it does |
 |---|---|---|

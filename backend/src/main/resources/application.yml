@@ -61,7 +61,7 @@ clinicpilot:
     brevo-api-key: ${BREVO_API_KEY:}
     # Must be a sender verified in Brevo.
     sender-email: ${SIGNUP_SENDER_EMAIL:}
-    sender-name: ${SIGNUP_SENDER_NAME:Vaidyora}
+    sender-name: ${SIGNUP_SENDER_NAME:Clinisutra}
 
   # WhatsApp messages (confirmations, reminders, follow-ups).
   #   disabled  nothing is queued or sent (default)

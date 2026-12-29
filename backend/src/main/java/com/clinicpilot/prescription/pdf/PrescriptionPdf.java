@@ -28,7 +28,7 @@ public final class PrescriptionPdf {
             builder.useFastMode();
             // No base URL: the document is self-contained and must not load anything external.
             builder.withHtmlContent(html, null);
-            builder.withProducer("Vaidyora");
+            builder.withProducer("Clinisutra");
             builder.toStream(out);
             builder.run();
             return out.toByteArray();

@@ -4,11 +4,11 @@ import { useLocation } from 'react-router'
 import { navigationFor } from '@/lib/navigation'
 
 const PUBLIC: Record<string, string> = {
-  '/login': 'Vaidyora: clinic software for doctors in India',
-  '/features': 'Features: appointments, queue, prescriptions and billing | Vaidyora',
-  '/find-a-doctor': 'Find a doctor and book online | Vaidyora',
-  '/register-clinic': 'Register your clinic | Vaidyora',
-  '/contact': 'Contact us | Vaidyora',
+  '/login': 'Clinisutra: clinic software for doctors in India',
+  '/features': 'Features: appointments, queue, prescriptions and billing | Clinisutra',
+  '/find-a-doctor': 'Find a doctor and book online | Clinisutra',
+  '/register-clinic': 'Register your clinic | Clinisutra',
+  '/contact': 'Contact us | Clinisutra',
 }
 
 /** Names the browser tab, and what search engines show, after the page that is open. */
@@ -18,7 +18,7 @@ export function PageTitle() {
     const section = navigationFor({ role: 'DOCTOR', owner: true })
       .flatMap((group) => group.items)
       .find((item) => (item.exact ? pathname === item.to : pathname.startsWith(item.to)))
-    document.title = PUBLIC[pathname] ?? (section ? `${section.label} | Vaidyora` : 'Vaidyora')
+    document.title = PUBLIC[pathname] ?? (section ? `${section.label} | Clinisutra` : 'Clinisutra')
   }, [pathname])
   return null
 }

@@ -49,7 +49,7 @@ export function ContactPage() {
             <Mail className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-sm text-muted-foreground">Email</span>
-              <a href={mailto('Vaidyora enquiry')} className="font-medium break-words hover:underline">
+              <a href={mailto('Clinisutra enquiry')} className="font-medium break-words hover:underline">
                 {COMPANY.email}
               </a>
             </span>

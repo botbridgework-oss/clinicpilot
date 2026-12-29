@@ -117,7 +117,7 @@ export function LoginPage() {
               </form>
 
               <p className="mt-6 border-t border-border pt-5 text-sm text-muted-foreground">
-                New to Vaidyora?{' '}
+                New to Clinisutra?{' '}
                 <Link to="/register-clinic" className="font-medium text-primary hover:underline">
                   Register Your Clinic
                 </Link>

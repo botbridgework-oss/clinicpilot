@@ -263,7 +263,7 @@ function SiteFooter() {
           <FooterColumn title="Talk to us">
             <li className="flex gap-3">
               <Mail className="mt-0.5 size-5 shrink-0 text-[#5fd4bf]" aria-hidden="true" />
-              <a href={mailto('Vaidyora enquiry')} className={cn(FOCUS, 'min-w-0 break-words text-white/75 hover:text-white')}>
+              <a href={mailto('Clinisutra enquiry')} className={cn(FOCUS, 'min-w-0 break-words text-white/75 hover:text-white')}>
                 {COMPANY.email}
               </a>
             </li>

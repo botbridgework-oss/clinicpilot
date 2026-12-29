@@ -51,8 +51,8 @@ class BrevoMailer implements SignupMailer {
         Map<String, Object> body = Map.of(
                 "sender", Map.of("name", settings.senderName(), "email", senderEmail),
                 "to", List.of(Map.of("email", email)),
-                "subject", "Your Vaidyora verification code",
-                "textContent", "Your Vaidyora verification code is " + code + ".\n\n"
+                "subject", "Your Clinisutra verification code",
+                "textContent", "Your Clinisutra verification code is " + code + ".\n\n"
                         + "It is valid for " + SignupService.CODE_MINUTES + " minutes. Do not share it with anyone.\n\n"
                         + "If you did not register a clinic, ignore this email.");
         try {

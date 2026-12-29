@@ -1,1 +1,1 @@
-# Vaidyora Requirements
+# Clinisutra Requirements

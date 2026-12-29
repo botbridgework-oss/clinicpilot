@@ -1,4 +1,4 @@
-# Vaidyora
+# Clinisutra
 
 Clinic practice management system. (Internal names, such as the `com.clinicpilot` package and the
 `CLINICPILOT_*` settings, keep the original project name.)

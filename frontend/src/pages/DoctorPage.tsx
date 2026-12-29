@@ -26,7 +26,7 @@ export function DoctorPage() {
 
   const name = page.data && `${page.data.fullName}, ${page.data.speciality ?? 'Doctor'} in ${page.data.city}`
   useEffect(() => {
-    if (name) document.title = `${name}: book online | Vaidyora`
+    if (name) document.title = `${name}: book online | Clinisutra`
   }, [name])
 
   if (page.isPending) {

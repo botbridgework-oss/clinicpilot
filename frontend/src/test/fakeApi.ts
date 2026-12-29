@@ -1,5 +1,5 @@
 /**
- * TEST ONLY. An in-memory stand-in for the Vaidyora backend, answering the
+ * TEST ONLY. An in-memory stand-in for the Clinisutra backend, answering the
  * same URLs with the same JSON shapes, so the whole app can be driven
  * through its real screens in a test. It lives under src/test and is never
  * imported by application code, so it cannot reach a production build.

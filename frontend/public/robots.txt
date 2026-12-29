@@ -14,4 +14,4 @@ Disallow: /messages
 Disallow: /reports
 Disallow: /settings
 
-Sitemap: https://clinicpilot-production-dafe7f51.up.railway.app/sitemap.xml
+Sitemap: https://www.clinisutra.com/sitemap.xml

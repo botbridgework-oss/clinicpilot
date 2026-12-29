@@ -1,0 +1,17 @@
+# Links sent to one patient, and pages behind the login, stay out of search results.
+User-agent: *
+Disallow: /api/
+Disallow: /booking/
+Disallow: /feeling/
+Disallow: /register/
+Disallow: /book/
+Disallow: /queue
+Disallow: /appointments
+Disallow: /prescriptions
+Disallow: /patients
+Disallow: /recalls
+Disallow: /messages
+Disallow: /reports
+Disallow: /settings
+
+Sitemap: https://clinicpilot-production-dafe7f51.up.railway.app/sitemap.xml

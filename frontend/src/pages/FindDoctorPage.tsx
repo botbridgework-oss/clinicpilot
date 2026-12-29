@@ -3,6 +3,8 @@ import { Baby, MapPin, ScanFace, Search, Smile, Stethoscope } from 'lucide-react
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
+import { Avatar } from '@/components/Avatar'
+import { SiteHero } from '@/components/site/SiteHero'
 import { Alert } from '@/components/StateViews'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -35,13 +37,14 @@ export function FindDoctorPage() {
 
   return (
     <main className="flex-1">
-      <div className="bg-background px-4 py-12 text-center sm:px-8 sm:py-16">
-        <h1 className="mx-auto max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight text-balance sm:text-5xl">
-          Find a doctor, <em className="font-serif font-normal text-primary">pick a time</em>
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl leading-relaxed text-muted-foreground text-balance sm:text-lg">
-          Book straight with the clinic. You don’t need an account.
-        </p>
+      <SiteHero
+        title={
+          <>
+            Find a doctor, <em>pick a time</em>
+          </>
+        }
+        text="Book straight with the clinic. You don’t need an account."
+      >
         <div className="relative mx-auto mt-8 max-w-2xl">
           <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
@@ -49,7 +52,7 @@ export function FindDoctorPage() {
             aria-label="Search doctors"
             placeholder="Doctor, speciality or city"
             maxLength={100}
-            className="h-14 rounded-xl pl-12 text-base shadow-sm sm:text-base"
+            className="h-14 rounded-xl pl-12 text-base text-foreground shadow-lg sm:text-base"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
@@ -62,10 +65,10 @@ export function FindDoctorPage() {
                 aria-pressed={id === speciality}
                 onClick={() => setParams(id === speciality ? {} : { speciality: id }, { preventScrollReset: true })}
                 className={cn(
-                  'flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors',
+                  'flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-white',
                   id === speciality
-                    ? 'border-primary bg-primary text-white'
-                    : 'border-border bg-card hover:border-primary hover:text-primary-hover',
+                    ? 'border-white bg-white text-brand-deep'
+                    : 'border-white/40 text-white hover:bg-white/15',
                 )}
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -74,7 +77,7 @@ export function FindDoctorPage() {
             </li>
           ))}
         </ul>
-      </div>
+      </SiteHero>
 
       <section aria-label="Doctors" className="mx-auto max-w-4xl px-4 py-10 sm:px-8 sm:py-14">
         {found.isPending ? (
@@ -92,7 +95,7 @@ export function FindDoctorPage() {
               {chosen?.label ?? 'All doctors'}{' '}
               <span className="font-normal text-muted-foreground">({found.data.length})</span>
             </h2>
-            <ul className="divide-y divide-border border-y border-border">
+            <ul className="space-y-4">
               {found.data.map((doctor) => (
                 <DoctorRow key={doctor.id} doctor={doctor} />
               ))}
@@ -109,8 +112,9 @@ export function FindDoctorPage() {
 
 function DoctorRow({ doctor }: { doctor: ListedDoctor }) {
   return (
-    <li className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
+    <li className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:flex-row sm:items-center">
+      <Avatar name={doctor.fullName} className="size-14 text-lg" />
+      <div className="min-w-0 flex-1">
         <h3 className="text-lg font-semibold">
           <Link to={doctorPagePath(doctor.slug)} className="hover:underline">
             {doctor.fullName}

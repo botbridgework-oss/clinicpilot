@@ -16,7 +16,7 @@ interface EmptyStateProps {
 export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
   return (
     <div className={cn('flex flex-col items-center px-6 py-12 text-center', className)}>
-      <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <div className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary">
         <Icon className="size-6" aria-hidden="true" />
       </div>
       <h2 className="mt-4 text-base font-semibold">{title}</h2>
@@ -69,7 +69,7 @@ export function Alert({
     <div
       role="alert"
       className={cn(
-        'rounded-md border px-4 py-3 text-sm',
+        'rounded-xl border px-4 py-3 text-sm',
         tone === 'error'
           ? 'border-destructive/30 bg-destructive-soft text-destructive'
           : 'border-warning/30 bg-warning-soft text-warning',

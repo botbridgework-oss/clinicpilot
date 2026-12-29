@@ -1,13 +1,23 @@
-import { CalendarPlus, Footprints, ListChecks, UserPlus } from 'lucide-react'
+import {
+  CalendarDays,
+  CalendarPlus,
+  CircleCheck,
+  Footprints,
+  Hourglass,
+  IndianRupee,
+  ListChecks,
+  UserPlus,
+  Wallet,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { StatusBadge } from '@/components/appointments/StatusBadge'
 import { OnlineBookingPanel } from '@/components/booking/OnlineBookingPanel'
+import { HeartbeatLine } from '@/components/HeartbeatLine'
 import { useNotices } from '@/components/NotificationBell'
-import { PageHeader } from '@/components/PageHeader'
+import { StatTile } from '@/components/StatTile'
 import { ErrorState } from '@/components/StateViews'
-import { buttonVariants } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAppointments } from '@/hooks/useAppointments'
@@ -16,11 +26,14 @@ import { useReport } from '@/hooks/useBilling'
 import { formatLongDate, formatTime } from '@/lib/datetime'
 import { todayIsoDate } from '@/lib/format'
 import { formatRupees } from '@/lib/money'
+import { cn } from '@/lib/utils'
 import { errorMessage } from '@/services/http'
 import type { Appointment } from '@/services/appointments'
 
 const REFRESH_MS = 30_000
 const LIST_LIMIT = 5
+const HERO_BUTTON =
+  'inline-flex h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-white [&_svg]:size-4'
 
 /**
  * The landing page: today at a glance, from live data. A doctor sees their
@@ -44,26 +57,31 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader
-        title={user ? `Welcome, ${user.fullName}` : 'Dashboard'}
-        description={`${formatLongDate(today)} · ${scope}`}
-        actions={
-          <>
-            <Link to="/patients/new" className={buttonVariants({ variant: 'outline' })}>
-              <UserPlus aria-hidden="true" />
-              Register patient
-            </Link>
-            <Link to="/appointments/new" className={buttonVariants({ variant: 'outline' })}>
-              <CalendarPlus aria-hidden="true" />
-              Book appointment
-            </Link>
-            <Link to="/appointments/new?walkIn=1" className={buttonVariants()}>
+      <header className="relative mb-5 overflow-hidden rounded-2xl bg-brand-deep px-5 pb-6 pt-14 text-white sm:px-8 sm:pb-8">
+        <HeartbeatLine className="absolute inset-x-0 top-0 h-14 opacity-70" />
+        <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+              {user ? `Welcome, ${user.fullName}` : 'Dashboard'}
+            </h1>
+            <p className="mt-1 text-white/80">{`${formatLongDate(today)} · ${scope}`}</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link to="/appointments/new?walkIn=1" className={cn(HERO_BUTTON, 'bg-white text-brand-deep hover:bg-primary-soft')}>
               <Footprints aria-hidden="true" />
               Add walk-in
             </Link>
-          </>
-        }
-      />
+            <Link to="/appointments/new" className={cn(HERO_BUTTON, 'bg-white/15 hover:bg-white/25')}>
+              <CalendarPlus aria-hidden="true" />
+              Book appointment
+            </Link>
+            <Link to="/patients/new" className={cn(HERO_BUTTON, 'bg-white/15 hover:bg-white/25')}>
+              <UserPlus aria-hidden="true" />
+              Register patient
+            </Link>
+          </div>
+        </div>
+      </header>
 
       {notices.length > 0 && (
         <ul aria-label="Needs attention" className="mb-4 grid gap-2 sm:grid-cols-2">
@@ -71,7 +89,7 @@ export function DashboardPage() {
             <li key={notice.key}>
               <Link
                 to={notice.to}
-                className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 hover:bg-muted/60"
+                className="flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm hover:bg-muted/60"
               >
                 <notice.icon
                   className={`mt-0.5 size-4 shrink-0 ${notice.tone === 'danger' ? 'text-destructive' : 'text-muted-foreground'}`}
@@ -105,15 +123,15 @@ export function DashboardPage() {
           />
         </Card>
       ) : (
-        <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tile label="Appointments today" value={String(report.data.appointments.total)} to="/appointments" />
-          <Tile label="Completed" value={String(report.data.appointments.completed)} to="/queue" />
-          <Tile label="Waiting now" value={appointments.data ? String(waiting.length) : '—'} to="/queue" />
-          <Tile label="New patients" value={String(report.data.newPatients)} to="/patients" />
+        <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <StatTile icon={CalendarDays} tone="blue" label="Appointments today" value={String(report.data.appointments.total)} to="/appointments" />
+          <StatTile icon={CircleCheck} tone="green" label="Completed" value={String(report.data.appointments.completed)} to="/queue" />
+          <StatTile icon={Hourglass} tone="amber" label="Waiting now" value={appointments.data ? String(waiting.length) : '—'} to="/queue" />
+          <StatTile icon={UserPlus} tone="violet" label="New patients" value={String(report.data.newPatients)} to="/patients" />
           {report.data.revenue && (
             <>
-              <Tile label="Collected today" value={formatRupees(report.data.revenue.collected)} to="/reports" />
-              <Tile label="Pending payments" value={formatRupees(report.data.revenue.pending)} to="/reports" />
+              <StatTile icon={IndianRupee} tone="teal" label="Collected today" value={formatRupees(report.data.revenue.collected)} to="/reports" />
+              <StatTile icon={Wallet} tone="rose" label="Pending payments" value={formatRupees(report.data.revenue.pending)} to="/reports" />
             </>
           )}
         </dl>
@@ -135,7 +153,7 @@ export function DashboardPage() {
         </Card>
       ) : all.length === 0 ? (
         <Card className="flex flex-col items-center px-6 py-10 text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <div className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
             <ListChecks className="size-6" aria-hidden="true" />
           </div>
           <h2 className="mt-4 text-base font-semibold">No appointments today</h2>
@@ -164,15 +182,6 @@ export function DashboardPage() {
         </div>
       )}
     </>
-  )
-}
-
-function Tile({ label, value, to }: { label: string; value: string; to: string }) {
-  return (
-    <Link to={to} className="block rounded-lg border border-border bg-card px-4 py-3 shadow-xs hover:bg-muted/50">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
-    </Link>
   )
 }
 

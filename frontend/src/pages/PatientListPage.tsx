@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { PageHeader } from '@/components/PageHeader'
+import { Avatar } from '@/components/Avatar'
 import { Pagination } from '@/components/Pagination'
 import { PendingRegistrations } from '@/components/patients/PendingRegistrations'
 import { EmptyState, ErrorState } from '@/components/StateViews'
@@ -198,13 +199,16 @@ function PatientTable({ patients }: { patients: Patient[] }) {
                 {patient.patientCode}
               </TableCell>
               <TableCell>
-                <Link
-                  to={`/patients/${patient.id}`}
-                  onClick={(event) => event.stopPropagation()}
-                  className="font-medium text-foreground hover:text-primary hover:underline"
-                >
-                  {patient.fullName}
-                </Link>
+                <div className="flex items-center gap-3">
+                  <Avatar name={patient.fullName} />
+                  <Link
+                    to={`/patients/${patient.id}`}
+                    onClick={(event) => event.stopPropagation()}
+                    className="font-medium text-foreground hover:text-primary hover:underline"
+                  >
+                    {patient.fullName}
+                  </Link>
+                </div>
               </TableCell>
               <TableCell className="whitespace-nowrap tabular-nums">{formatPhone(patient.phone)}</TableCell>
               <TableCell className="whitespace-nowrap">
@@ -227,7 +231,9 @@ function PatientCards({ patients }: { patients: Patient[] }) {
     <ul className="divide-y divide-border md:hidden">
       {patients.map((patient) => (
         <li key={patient.id}>
-          <Link to={`/patients/${patient.id}`} className="block px-4 py-3 hover:bg-muted/50">
+          <Link to={`/patients/${patient.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
+            <Avatar name={patient.fullName} />
+            <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">
               <span className="min-w-0 truncate font-medium">{patient.fullName}</span>
               <span className="shrink-0 font-mono text-xs text-muted-foreground">{patient.patientCode}</span>
@@ -235,6 +241,7 @@ function PatientCards({ patients }: { patients: Patient[] }) {
             <div className="mt-0.5 text-sm text-muted-foreground">
               <span className="tabular-nums">{formatPhone(patient.phone)}</span> · {formatAge(patient)} ·{' '}
               {GENDER_LABELS[patient.gender]}
+            </div>
             </div>
           </Link>
         </li>

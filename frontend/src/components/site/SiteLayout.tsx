@@ -2,10 +2,12 @@ import { ArrowRight, ChevronDown, Mail, MapPin, Menu, Phone, Stethoscope, X } fr
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
+import { BEAT, HeartbeatLine } from '@/components/HeartbeatLine'
 import { FEATURES } from '@/components/site/features'
 import { useAuth } from '@/hooks/useAuth'
 import { usePopover } from '@/hooks/usePopover'
 import { COMPANY, mailto } from '@/lib/company'
+import { TONES } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 
 const PAGES = [
@@ -14,14 +16,11 @@ const PAGES = [
   { to: '/contact', label: 'Contact' },
 ]
 
-/** One heartbeat, 160 wide, entering and leaving at half height. */
-const BEAT = 'M0 32h36l8-10 8 10h12l8 12 12-40 12 54 10-26h10l8-8 8 8h28'
-
 /** The default focus ring is teal, which cannot be seen on the dark footer. */
 const FOCUS = 'rounded-md focus-visible:outline-white'
 const WHITE_BUTTON = cn(
   FOCUS,
-  'inline-flex h-10 items-center justify-center gap-2 bg-white px-5 text-sm font-semibold text-[#0a4540] transition-colors hover:bg-[#c9f0e8]',
+  'inline-flex h-10 items-center justify-center gap-2 bg-white px-5 text-sm font-semibold text-brand-deep transition-colors hover:bg-[#c9f0e8]',
 )
 
 /** The same two for the light header. */
@@ -58,7 +57,7 @@ function Brand({ light = false }: { light?: boolean }) {
       <span
         className={cn(
           'flex size-10 items-center justify-center rounded-xl',
-          light ? 'bg-primary text-white' : 'bg-white text-[#0a4540]',
+          light ? 'bg-primary text-white' : 'bg-white text-brand-deep',
         )}
       >
         <Stethoscope className="size-6" aria-hidden="true" />
@@ -161,14 +160,19 @@ function FeaturesMenu() {
         <div id="features-menu" className="site-menu absolute inset-x-0 top-full px-4 sm:px-8">
           <div className="mx-auto max-w-6xl rounded-b-2xl bg-card p-4 text-foreground shadow-2xl">
             <ul className="grid grid-cols-2 gap-1 lg:grid-cols-4">
-              {FEATURES.map(({ id, icon: Icon, title, short }) => (
+              {FEATURES.map(({ id, icon: Icon, tone, title, short }) => (
                 <li key={id}>
                   <Link
                     to={`/features#${id}`}
                     onClick={close}
                     className="group flex h-full gap-3 rounded-xl p-3 transition-colors hover:bg-primary-soft"
                   >
-                    <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                    <span
+                      aria-hidden="true"
+                      className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', TONES[tone].solid)}
+                    >
+                      <Icon className="size-5" />
+                    </span>
                     <span>
                       <span className="block font-semibold group-hover:text-primary-hover">{title}</span>
                       <span className="mt-0.5 block text-sm text-muted-foreground">{short}</span>
@@ -225,8 +229,8 @@ function HeaderLink({ to, label }: { to: string; label: string }) {
 function SiteFooter() {
   const { user } = useAuth()
   return (
-    <footer className="relative overflow-hidden bg-[#0a4540] text-white">
-      <Heartbeat />
+    <footer className="relative overflow-hidden bg-brand-deep text-white">
+      <HeartbeatLine className="h-20" />
       <div className="mx-auto max-w-6xl px-4 pb-8 pt-10 sm:px-8">
         <div className="flex flex-col gap-6 border-b border-white/15 pb-10 md:flex-row md:items-center md:justify-between">
           <p className="max-w-lg text-2xl font-semibold leading-snug tracking-tight text-balance sm:text-3xl">
@@ -304,18 +308,5 @@ function FooterLink({ to, children }: { to: string; children: string }) {
         {children}
       </Link>
     </li>
-  )
-}
-
-/** Decoration: one heartbeat in a line across the top of the footer. */
-function Heartbeat() {
-  return (
-    <div aria-hidden="true" className="flex h-20 items-center text-[#5fd4bf]">
-      <span className="h-0.5 flex-1 bg-current" />
-      <svg viewBox="0 0 160 64" className="h-16 w-40 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-        <path d={BEAT} />
-      </svg>
-      <span className="h-0.5 flex-1 bg-current" />
-    </div>
   )
 }

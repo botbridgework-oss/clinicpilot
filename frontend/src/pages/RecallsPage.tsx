@@ -1,11 +1,25 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, Search, SlidersHorizontal } from 'lucide-react'
+import {
+  AlarmClock,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  BellOff,
+  CalendarCheck2,
+  CalendarClock,
+  CalendarDays,
+  CalendarX2,
+  Search,
+  SlidersHorizontal,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { Pagination } from '@/components/Pagination'
 import { RecallActionDialog, type RecallAction } from '@/components/recalls/RecallDialogs'
 import { TreatmentCheckPanel } from '@/components/recalls/TreatmentCheckPanel'
+import { StatTile } from '@/components/StatTile'
 import { EmptyState, ErrorState } from '@/components/StateViews'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -16,6 +30,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatPhone } from '@/lib/phone'
+import type { Tone } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/services/http'
 import {
@@ -71,7 +86,7 @@ const COLUMNS: { key: RecallSort | null; label: string; className?: string }[] =
   { key: 'daysOverdue', label: 'Days overdue', className: 'text-right' },
   { key: 'status', label: 'Follow-up status' },
   { key: null, label: 'WhatsApp reminder' },
-  { key: null, label: 'Actions', className: 'text-right' },
+  { key: null, label: 'Actions', className: 'bg-zinc-800 text-right md:sticky md:right-0' },
 ]
 
 /** Labels on the dark filter panel. */
@@ -134,8 +149,16 @@ export function RecallsPage() {
     <div>
       <header className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Patient Follow-Ups</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            <span
+              aria-hidden="true"
+              className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-fuchsia-700 text-white"
+            >
+              <CalendarClock className="size-6" />
+            </span>
+            Patient Follow-Ups
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Patients seen at the clinic, their follow-up date and whether they have come back. Bookings and visits
             update the status and the WhatsApp reminder automatically.
           </p>
@@ -201,7 +224,7 @@ export function RecallsPage() {
         })}
       </div>
 
-      <section aria-label="Advanced filters" className="mb-5 rounded-lg bg-zinc-800 text-white">
+      <section aria-label="Advanced filters" className="mb-5 rounded-xl bg-zinc-800 text-white">
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide">
             <SlidersHorizontal className="size-4" aria-hidden="true" />
@@ -305,7 +328,7 @@ export function RecallsPage() {
 
       <SummaryCards summary={data?.summary} />
 
-      <section aria-label="Patients" className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+      <section aria-label="Patients" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         {dashboard.isError ? (
           <ErrorState
             title="The follow-ups could not be loaded"
@@ -426,22 +449,22 @@ export function RecallsPage() {
 }
 
 function SummaryCards({ summary }: { summary: RecallSummary | undefined }) {
-  const cards: { label: string; value: number | undefined }[] = [
-    { label: 'Patients with Follow-up', value: summary?.withFollowUp },
-    { label: 'Patients without Follow-up Date', value: summary?.withoutFollowUpDate },
-    { label: 'Overdue', value: summary?.overdue },
-    { label: 'Future Follow-ups', value: summary?.futureFollowUps },
-    { label: 'Do Not Contact', value: summary?.doNotContact },
+  const cards: { label: string; icon: LucideIcon; tone: Tone; value: number | undefined }[] = [
+    { label: 'Patients with Follow-up', icon: CalendarCheck2, tone: 'fuchsia', value: summary?.withFollowUp },
+    { label: 'Patients without Follow-up Date', icon: CalendarX2, tone: 'amber', value: summary?.withoutFollowUpDate },
+    { label: 'Overdue', icon: AlarmClock, tone: 'rose', value: summary?.overdue },
+    { label: 'Future Follow-ups', icon: CalendarDays, tone: 'blue', value: summary?.futureFollowUps },
+    { label: 'Do Not Contact', icon: BellOff, tone: 'indigo', value: summary?.doNotContact },
   ]
   return (
     <dl className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       {cards.map((card) => (
-        <div key={card.label} className="rounded-lg border border-border bg-white px-4 py-4 shadow-sm">
-          <dt className="text-sm font-medium text-muted-foreground">{card.label}</dt>
-          <dd className="mt-2 text-3xl font-bold tabular-nums">
-            {card.value === undefined ? <Skeleton className="h-9 w-16" /> : card.value.toLocaleString('en-IN')}
-          </dd>
-        </div>
+        <StatTile
+          key={card.label}
+          {...card}
+          plain
+          value={card.value === undefined ? <Skeleton className="h-9 w-16" /> : card.value.toLocaleString('en-IN')}
+        />
       ))}
     </dl>
   )
@@ -489,7 +512,7 @@ function PatientRow({
   ]
   return (
     <tr className="hover:bg-muted/40">
-      <th scope="row" className="px-3 py-2 font-normal">
+      <th scope="row" className="min-w-48 px-3 py-2 font-normal">
         <Link to={`/patients/${row.patientId}`} className="font-medium hover:text-primary hover:underline">
           {row.patientName}
         </Link>
@@ -534,7 +557,7 @@ function PatientRow({
       <Cell>
         <ReminderState row={row} />
       </Cell>
-      <Cell className="text-right">
+      <Cell className="border-l border-border bg-card text-right md:sticky md:right-0">
         <div className="flex justify-end gap-2">
           <Link
             to={`/patients/${row.patientId}`}

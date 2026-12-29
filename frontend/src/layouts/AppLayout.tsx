@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useClinic } from '@/hooks/useClinic'
 import { usePopover } from '@/hooks/usePopover'
 import { initials, navigationFor, roleLabel } from '@/lib/navigation'
+import { TONES } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import type { UserInfo } from '@/services/auth'
 
@@ -48,7 +49,7 @@ export function AppLayout() {
   return (
     <div className="min-h-dvh lg:flex">
       {/* Sidebar: always visible on large screens */}
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:block">
+      <aside className="hidden w-64 shrink-0 bg-brand-deep text-white lg:block">
         <div className="sticky top-0 flex h-dvh flex-col">
           <Sidebar user={user} clinicName={clinicName} />
         </div>
@@ -62,7 +63,7 @@ export function AppLayout() {
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-card shadow-xl"
+            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-brand-deep text-white shadow-xl"
           >
             <button
               type="button"
@@ -113,20 +114,20 @@ export function AppLayout() {
 function Sidebar({ user, clinicName }: { user: UserInfo; clinicName: string }) {
   return (
     <>
-      <Link to="/" className="flex h-16 shrink-0 items-center gap-3 border-b border-border px-5">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <Link to="/" className="flex h-16 shrink-0 items-center gap-3 border-b border-white/15 px-5 focus-visible:outline-white">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-deep">
           <Stethoscope className="size-5" aria-hidden="true" />
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold leading-tight">{clinicName}</span>
-          <span className="block text-xs text-muted-foreground">Vaidyora</span>
+          <span className="block text-xs text-white/70">Vaidyora</span>
         </span>
       </Link>
       <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto p-3">
         {navigationFor(user).map((group) => (
           <div key={group.heading ?? 'main'}>
             {group.heading && (
-              <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-white/60">
                 {group.heading}
               </p>
             )}
@@ -138,15 +139,19 @@ function Sidebar({ user, clinicName }: { user: UserInfo; clinicName: string }) {
                     end={item.exact}
                     className={({ isActive }) =>
                       cn(
-                        'flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium',
+                        'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-white',
                         isActive
-                          ? 'bg-primary-soft text-primary'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                          ? 'bg-white text-brand-deep'
+                          : 'text-white/80 hover:bg-white/10 hover:text-white',
                       )
                     }
                   >
-                    <item.icon className="size-5 shrink-0" aria-hidden="true" />
-                    {item.label}
+                    {({ isActive }) => (
+                      <>
+                        <item.icon className={cn('size-5 shrink-0', !isActive && TONES[item.tone].onDark)} aria-hidden="true" />
+                        {item.label}
+                      </>
+                    )}
                   </NavLink>
                 </li>
               ))}
@@ -171,7 +176,7 @@ function UserMenu({ user, clinicName, onSignOut }: { user: UserInfo; clinicName:
         onClick={toggle}
         className="flex items-center gap-2 rounded-md p-1 hover:bg-muted sm:pr-2"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
           {initials(user.fullName)}
         </span>
         <span className="hidden max-w-40 truncate text-sm font-medium sm:block">{user.fullName}</span>

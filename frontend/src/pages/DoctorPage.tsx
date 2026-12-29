@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Clock, MapPin, Phone, Stethoscope } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import { BookingForm } from '@/components/booking/BookingForm'
+import { HeartbeatLine } from '@/components/HeartbeatLine'
 import { Alert } from '@/components/StateViews'
 import { Skeleton } from '@/components/ui/skeleton'
 import { COMPANY } from '@/lib/company'
@@ -22,6 +23,11 @@ export function DoctorPage() {
     queryFn: ({ signal }) => getDoctorPage(slug, signal),
     retry: false,
   })
+
+  const name = page.data && `${page.data.fullName}, ${page.data.speciality ?? 'Doctor'} in ${page.data.city}`
+  useEffect(() => {
+    if (name) document.title = `${name}: book online | Vaidyora`
+  }, [name])
 
   if (page.isPending) {
     return (
@@ -48,7 +54,7 @@ export function DoctorPage() {
     <Frame>
       <div className="grid items-start gap-6 lg:grid-cols-[20rem_1fr]">
         <DoctorDetails doctor={doctor} />
-        <section aria-labelledby="book-heading" className="min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-7">
+        <section aria-labelledby="book-heading" className="min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7">
           <h2 id="book-heading" className="mb-4 text-xl font-semibold">
             Book an appointment
           </h2>
@@ -68,10 +74,13 @@ function DoctorDetails({ doctor }: { doctor: Doctor }) {
   const address = [doctor.address, doctor.city, doctor.state, doctor.pincode].filter(Boolean).join(', ')
   const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${doctor.clinicName}, ${address}`)}`
   return (
-    <section aria-label="Doctor" className="rounded-2xl border border-border bg-card p-5 sm:p-7">
+    <section aria-label="Doctor" className="overflow-hidden rounded-2xl border border-border bg-card p-5 pt-0 shadow-sm sm:p-7 sm:pt-0">
+      <div aria-hidden="true" className="-mx-7 -mb-10 h-24 bg-brand-deep">
+        <HeartbeatLine className="h-14 opacity-60" />
+      </div>
       <span
         aria-hidden="true"
-        className="flex size-20 items-center justify-center rounded-full bg-primary-soft text-2xl font-semibold text-primary-hover"
+        className="relative flex size-20 items-center justify-center rounded-full border-4 border-card bg-primary text-2xl font-semibold text-white"
       >
         {initials(doctor.fullName)}
       </span>

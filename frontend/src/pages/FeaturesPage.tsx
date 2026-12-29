@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { FEATURES } from '@/components/site/features'
+import { SiteHero } from '@/components/site/SiteHero'
+import { TONES } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
@@ -43,61 +45,63 @@ export function FeaturesPage() {
   const { hash } = useLocation()
   return (
     <main>
-      <section className="bg-[#0a4540] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
-          <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-balance sm:text-5xl">
-            Run your clinic’s whole day from one screen.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">
-            Appointments, queue, prescriptions, billing and follow-ups, made for doctors and reception in India.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              to="/register-clinic"
-              className="inline-flex h-11 items-center rounded-md bg-white px-6 font-medium text-[#0a4540] hover:bg-primary-soft"
-            >
-              Register your clinic
-            </Link>
-            <Link
-              to="/contact"
-              className="inline-flex h-11 items-center rounded-md border border-white/40 px-6 font-medium hover:bg-white/10"
-            >
-              Talk to us
-            </Link>
-          </div>
+      <SiteHero
+        title={
+          <>
+            Run your clinic’s whole day <em>from one screen</em>
+          </>
+        }
+        text="Appointments, queue, prescriptions, billing and follow-ups, made for doctors and reception in India."
+      >
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link
+            to="/register-clinic"
+            className="inline-flex h-12 items-center rounded-lg bg-white px-6 font-semibold text-brand-deep hover:bg-primary-soft focus-visible:outline-white"
+          >
+            Register your clinic
+          </Link>
+          <Link
+            to="/contact"
+            className="inline-flex h-12 items-center rounded-lg bg-white/15 px-6 font-semibold hover:bg-white/25 focus-visible:outline-white"
+          >
+            Talk to us
+          </Link>
         </div>
-      </section>
+      </SiteHero>
 
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-8">
-        <h2 className="text-2xl font-semibold tracking-tight">Everything between check-in and follow-up</h2>
-        <ul className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
-          {FEATURES.map(({ id, icon: Icon, title, text }) => (
+        <h2 className="text-3xl font-bold tracking-tight">Everything between check-in and follow-up</h2>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+          {FEATURES.map(({ id, icon: Icon, tone, title, text }) => (
             <li
               key={id}
               id={id}
               className={cn(
-                'flex scroll-mt-28 gap-4 rounded-lg',
-                hash === `#${id}` && 'bg-primary-soft outline-12 outline-primary-soft',
+                'flex scroll-mt-28 gap-4 rounded-xl border p-5',
+                TONES[tone].card,
+                hash === `#${id}` && 'outline-3 outline-primary',
               )}
             >
-              <Icon className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden="true" />
+              <span aria-hidden="true" className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', TONES[tone].solid)}>
+                <Icon className="size-5" />
+              </span>
               <div>
                 <h3 className="font-semibold">{title}</h3>
-                <p className="mt-1 leading-relaxed text-muted-foreground">{text}</p>
+                <p className="mt-1 leading-relaxed text-foreground/75">{text}</p>
               </div>
             </li>
           ))}
         </ul>
       </section>
 
-      <section id="how-to-start" className="scroll-mt-18 border-y border-border bg-background">
+      <section id="how-to-start" className="scroll-mt-18 bg-primary-soft">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-8">
-          <h2 className="text-2xl font-semibold tracking-tight">How to start</h2>
+          <h2 className="text-3xl font-bold tracking-tight">How to start</h2>
           <ol className="mt-8 grid gap-8 sm:grid-cols-3">
             {STEPS.map(({ title, text }, index) => (
               <li key={title}>
-                <span className="text-2xl font-semibold tabular-nums text-primary">{index + 1}</span>
-                <h3 className="mt-2 font-semibold">{title}</h3>
+                <span className="flex size-11 items-center justify-center rounded-full bg-primary text-lg font-bold tabular-nums text-white">{index + 1}</span>
+                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
                 <p className="mt-1 leading-relaxed text-muted-foreground">{text}</p>
               </li>
             ))}
@@ -106,7 +110,7 @@ export function FeaturesPage() {
       </section>
 
       <section id="questions" className="mx-auto max-w-3xl scroll-mt-18 px-4 py-16 sm:px-8">
-        <h2 className="text-2xl font-semibold tracking-tight">Common questions</h2>
+        <h2 className="text-3xl font-bold tracking-tight">Common questions</h2>
         <div className="mt-6 divide-y divide-border border-y border-border">
           {QUESTIONS.map(({ question, answer }) => (
             <details key={question} className="py-4">

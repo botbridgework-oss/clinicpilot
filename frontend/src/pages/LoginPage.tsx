@@ -3,11 +3,14 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import { FEATURES } from '@/components/site/features'
+import { SiteHero } from '@/components/site/SiteHero'
 import { ProductPreview } from '@/components/site/ProductPreview'
 import { Alert } from '@/components/StateViews'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/hooks/useAuth'
+import { TONES } from '@/lib/tones'
+import { cn } from '@/lib/utils'
 import { errorMessage } from '@/services/http'
 
 export function LoginPage() {
@@ -43,19 +46,19 @@ export function LoginPage() {
 
   return (
     <main className="flex-1">
-      <div className="bg-background">
-        <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-8 sm:pt-14">
-          <div className="text-center">
-            <h1 className="mx-auto max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              Your clinic’s whole day, <em className="font-serif font-normal text-primary">on one screen</em>.
-            </h1>
-            <p className="mx-auto mt-4 max-w-xl leading-relaxed text-muted-foreground text-balance sm:text-lg">
-              Appointments, queue, prescriptions, billing and follow-ups for doctors and reception.
-            </p>
-          </div>
-
+      {/* The cards overlap the end of the dark opening. */}
+      <div className="bg-linear-to-b from-brand-deep from-40% to-card to-40% lg:from-60% lg:to-60%">
+        <SiteHero
+          title={
+            <>
+              Your clinic’s whole day, <em>on one screen</em>.
+            </>
+          }
+          text="Appointments, queue, prescriptions, billing and follow-ups for doctors and reception."
+        />
+        <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-8">
           {/* The sign-in card comes first on phones, and sits on the right on large screens. */}
-          <div className="mt-8 grid gap-8 sm:mt-10 lg:grid-cols-[1fr_24rem]">
+          <div className="grid gap-8 lg:grid-cols-[1fr_24rem]">
             <section
               aria-labelledby="sign-in-heading"
               className="mx-auto w-full max-w-md self-start rounded-2xl border border-border bg-card p-6 shadow-xl sm:p-7 lg:order-last"
@@ -179,11 +182,13 @@ function FeatureLinks() {
         <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
           What your team <em className="font-serif font-normal text-primary">gets</em>
         </h2>
-        <ul className="mt-8 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ id, icon: Icon, title, short }) => (
-            <li key={id} className="border-t border-primary/20">
-              <Link to={`/features#${id}`} className="group flex h-full gap-3 py-5">
-                <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map(({ id, icon: Icon, tone, title, short }) => (
+            <li key={id}>
+              <Link to={`/features#${id}`} className="group flex h-full gap-3 rounded-xl bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
+                <span aria-hidden="true" className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', TONES[tone].solid)}>
+                  <Icon className="size-5" />
+                </span>
                 <span>
                   <span className="block font-semibold group-hover:underline">{title}</span>
                   <span className="mt-0.5 block text-sm text-muted-foreground">{short}</span>

@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarPlus, CheckCircle2, Loader2, Stethoscope } from 'lucide-react'
+import { CalendarPlus, CheckCircle2, Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 
+import { PublicShell } from '@/components/booking/PublicShell'
 import { Alert } from '@/components/StateViews'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -121,26 +122,15 @@ export function SelfRegistrationPage() {
   }
 
   return (
-    <div className="flex min-h-dvh justify-center px-4 py-8">
-      <div className="w-full max-w-md">
-        <div className="mb-5 flex flex-col items-center text-center">
-          <span className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Stethoscope className="size-7" aria-hidden="true" />
-          </span>
-          {clinic.isPending ? (
-            <div role="status" aria-label="Loading" className="mt-4 w-48">
-              <Skeleton className="h-8" />
-            </div>
-          ) : clinic.isSuccess ? (
-            <>
-              <h1 className="mt-4 text-2xl font-semibold">{clinic.data.clinicName}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">New patient registration</p>
-            </>
-          ) : (
-            <h1 className="mt-4 text-2xl font-semibold">Registration</h1>
-          )}
-        </div>
-
+    <PublicShell
+      title={clinic.data?.clinicName ?? 'Registration'}
+      subtitle={clinic.isSuccess ? 'New patient registration' : undefined}
+    >
+        {clinic.isPending && (
+          <div role="status" aria-label="Loading">
+            <Skeleton className="h-64" />
+          </div>
+        )}
         {clinic.isError ? (
           <Alert tone="warning" title="This registration link is not in use">
             Please register at the front desk.
@@ -239,7 +229,6 @@ export function SelfRegistrationPage() {
           </Card>
           </>
         ) : null}
-      </div>
-    </div>
+    </PublicShell>
   )
 }

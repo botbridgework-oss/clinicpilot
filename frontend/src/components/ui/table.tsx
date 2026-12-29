@@ -18,7 +18,7 @@ export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>)
 export function TableHead({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <thead
-      className={cn('border-b border-border bg-muted/60 text-xs uppercase tracking-wide text-muted-foreground', className)}
+      className={cn('border-b border-border bg-primary-soft text-xs uppercase tracking-wide text-primary-hover', className)}
       {...props}
     />
   )
@@ -37,12 +37,12 @@ export function TableHeaderCell({ className, scope = 'col', ...props }: ThHTMLAt
   return (
     <th
       scope={scope}
-      className={cn('px-4 py-2.5 font-medium sm:px-6', scope === 'row' && 'text-foreground', className)}
+      className={cn('px-4 py-3 font-semibold sm:px-6', scope === 'row' && 'text-foreground', className)}
       {...props}
     />
   )
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-4 py-2.5 sm:px-6', className)} {...props} />
+  return <td className={cn('px-4 py-3 sm:px-6', className)} {...props} />
 }

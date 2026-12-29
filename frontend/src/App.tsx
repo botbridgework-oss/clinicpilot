@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 
 import { SiteLayout } from '@/components/site/SiteLayout'
 import { useAuth } from '@/hooks/useAuth'
+import { PageTitle } from '@/components/PageTitle'
 import { AppLayout } from '@/layouts/AppLayout'
 import { canOpen } from '@/lib/navigation'
 import { AppointmentsPage } from '@/pages/AppointmentsPage'
@@ -32,6 +33,8 @@ import { WorkingHoursPage } from '@/pages/WorkingHoursPage'
 
 export function App() {
   return (
+    <>
+    <PageTitle />
     <Routes>
       {/* The public website: sign-in, a doctor registering a new clinic, and what we do. */}
       <Route element={<SiteLayout />}>
@@ -74,6 +77,7 @@ export function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
 

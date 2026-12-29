@@ -1,10 +1,19 @@
-import { CalendarPlus, Footprints, ListChecks } from 'lucide-react'
+import {
+  CalendarClock,
+  CalendarPlus,
+  CircleCheck,
+  Footprints,
+  Hourglass,
+  ListChecks,
+  Stethoscope,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { AppointmentCard } from '@/components/appointments/AppointmentCard'
 import { DoctorFilter } from '@/components/appointments/DoctorFilter'
 import { PageHeader } from '@/components/PageHeader'
+import { StatTile } from '@/components/StatTile'
 import { EmptyState, ErrorState } from '@/components/StateViews'
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -14,6 +23,8 @@ import { useAppointments, useDoctors } from '@/hooks/useAppointments'
 import { useAuth } from '@/hooks/useAuth'
 import { formatLongDate } from '@/lib/datetime'
 import { todayIsoDate } from '@/lib/format'
+import { TONES, type Tone } from '@/lib/tones'
+import { cn } from '@/lib/utils'
 import { errorMessage } from '@/services/http'
 import type { Appointment } from '@/services/appointments'
 
@@ -102,10 +113,10 @@ export function QueuePage() {
       ) : (
         <>
           <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Count label="In consultation" value={inConsultation.length} />
-            <Count label="Waiting" value={waiting.length} />
-            <Count label="Yet to arrive" value={notArrived.length} />
-            <Count label="Finished" value={finished.length} />
+            <StatTile icon={Stethoscope} tone="teal" label="In consultation" value={inConsultation.length} />
+            <StatTile icon={Hourglass} tone="amber" label="Waiting" value={waiting.length} />
+            <StatTile icon={CalendarClock} tone="blue" label="Yet to arrive" value={notArrived.length} />
+            <StatTile icon={CircleCheck} tone="green" label="Finished" value={finished.length} />
           </dl>
 
           <div className="space-y-4">
@@ -152,13 +163,11 @@ export function QueuePage() {
   )
 }
 
-function Count({ label, value }: { label: string; value: number }) {
-  return (
-    <Card className="px-4 py-3">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
-    </Card>
-  )
+const SECTION_TONES: Record<string, Tone> = {
+  'In consultation': 'teal',
+  Waiting: 'amber',
+  'Yet to arrive': 'blue',
+  Finished: 'green',
 }
 
 interface SectionProps {
@@ -175,9 +184,9 @@ function Section({ title, emptyText, appointments, today, showDoctor, actions }:
   return (
     <Card className="overflow-hidden">
       <section aria-labelledby={headingId}>
-        <h2 className="flex items-center justify-between border-b border-border bg-muted/60 px-4 py-2.5 text-sm font-semibold sm:px-6">
+        <h2 className={cn('flex items-center justify-between px-4 py-3 text-sm font-semibold sm:px-6', TONES[SECTION_TONES[title] ?? 'teal'].soft)}>
           <span id={headingId}>{title}</span>
-          <span className="font-normal tabular-nums text-muted-foreground">{appointments.length}</span>
+          <span className="tabular-nums">{appointments.length}</span>
         </h2>
         {appointments.length === 0 ? (
           <p className="px-4 py-4 text-sm text-muted-foreground sm:px-6">{emptyText}</p>

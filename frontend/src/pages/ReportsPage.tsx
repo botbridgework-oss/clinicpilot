@@ -1,5 +1,18 @@
-import { Download, Loader2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import {
+  CalendarCheck2,
+  CalendarDays,
+  CircleCheck,
+  CircleX,
+  Download,
+  IndianRupee,
+  Loader2,
+  MessageSquare,
+  ReceiptText,
+  TrendingUp,
+  UserPlus,
+  Wallet,
+} from 'lucide-react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { DoctorFilter } from '@/components/appointments/DoctorFilter'
@@ -8,6 +21,7 @@ import type { ChartSeries } from '@/components/charts/chartUtils'
 import { GroupedBarChart } from '@/components/charts/GroupedBarChart'
 import { LineChart } from '@/components/charts/LineChart'
 import { PageHeader } from '@/components/PageHeader'
+import { StatTile } from '@/components/StatTile'
 import { Alert, ErrorState } from '@/components/StateViews'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -222,14 +236,14 @@ function ReportBody({ report, isToday, hasDoctorFilter }: { report: Report; isTo
       )}
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label={isToday ? "Today's appointments" : 'Appointments'} value={String(appointments.total)} />
-        <Tile label="Completed consultations" value={String(appointments.completed)} />
-        <Tile
+        <StatTile icon={CalendarDays} tone="blue" label={isToday ? "Today's appointments" : 'Appointments'} value={String(appointments.total)} />
+        <StatTile icon={CircleCheck} tone="green" label="Completed consultations" value={String(appointments.completed)} />
+        <StatTile icon={CircleX} tone="rose"
           label="Cancelled"
           value={String(appointments.cancelled)}
           note={appointments.noShow > 0 ? `plus ${appointments.noShow} no-show` : undefined}
         />
-        <Tile
+        <StatTile icon={UserPlus} tone="violet"
           label="New patients"
           value={String(report.newPatients)}
           note={hasDoctorFilter ? 'whole clinic' : undefined}
@@ -240,13 +254,13 @@ function ReportBody({ report, isToday, hasDoctorFilter }: { report: Report; isTo
 
       {revenue ? (
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Tile label="Total billed" value={formatRupees(revenue.billed)} note="Bills of visits in this period" />
-          <Tile
+          <StatTile icon={ReceiptText} tone="orange" label="Total billed" value={formatRupees(revenue.billed)} note="Bills of visits in this period" />
+          <StatTile icon={IndianRupee} tone="teal"
             label="Amount collected"
             value={formatRupees(revenue.collected)}
             note={collectedNote(revenue.collectedByMode)}
           />
-          <Tile
+          <StatTile icon={Wallet} tone="rose"
             label="Pending payments"
             value={formatRupees(revenue.pending)}
             note="Still owed on those visits"
@@ -268,7 +282,7 @@ function RecallFigures({ recalls }: { recalls: Report['recalls'] }) {
   return (
     <section aria-labelledby="recall-figures" className="space-y-2">
       <div>
-        <h2 id="recall-figures" className="text-sm font-semibold">
+        <h2 id="recall-figures" className="text-lg font-semibold tracking-tight">
           Patient recall
         </h2>
         <p className="text-xs text-muted-foreground">
@@ -278,14 +292,14 @@ function RecallFigures({ recalls }: { recalls: Report['recalls'] }) {
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile
+        <StatTile icon={TrendingUp} tone="fuchsia"
           label="Recall conversion"
           value={conversionPercent === null ? '–' : `${conversionPercent}%`}
           note={due > 0 ? `${recalls.completed} of ${due} came back` : undefined}
         />
-        <Tile label="Reminders sent" value={String(recalls.reminded)} note="Follow-ups reminded on WhatsApp" />
-        <Tile label="Appointments booked" value={String(recalls.booked)} note="Follow-ups with a later appointment" />
-        <Tile
+        <StatTile icon={MessageSquare} tone="green" label="Reminders sent" value={String(recalls.reminded)} note="Follow-ups reminded on WhatsApp" />
+        <StatTile icon={CalendarCheck2} tone="blue" label="Appointments booked" value={String(recalls.booked)} note="Follow-ups with a later appointment" />
+        <StatTile icon={CircleCheck} tone="teal"
           label="Completed follow-ups"
           value={String(recalls.completed)}
           note={
@@ -369,15 +383,5 @@ function RevenueCharts({ report }: { report: Report }) {
         />
       </ChartCard>
     </>
-  )
-}
-
-function Tile({ label, value, note }: { label: string; value: string; note?: ReactNode }) {
-  return (
-    <Card className="px-4 py-3">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
-      {note && <dd className="mt-0.5 text-xs text-muted-foreground">{note}</dd>}
-    </Card>
   )
 }

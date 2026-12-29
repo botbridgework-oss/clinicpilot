@@ -511,9 +511,11 @@ class PatientApiIntegrationTest extends IntegrationTestBase {
             mockMvc.perform(get(PATIENTS).header(HttpHeaders.AUTHORIZATION, "Bearer not-a-token"))
                     .andExpect(status().isUnauthorized());
 
-            // Flip the last character of the signature.
-            char last = doctorA.charAt(doctorA.length() - 1);
-            String tampered = doctorA.substring(0, doctorA.length() - 1) + (last == 'A' ? 'B' : 'A');
+            // Change the first character of the signature. (The last one holds
+            // two unused bits, so changing it can leave the signature the same.)
+            int first = doctorA.lastIndexOf('.') + 1;
+            String tampered = doctorA.substring(0, first) + (doctorA.charAt(first) == 'A' ? 'B' : 'A')
+                    + doctorA.substring(first + 1);
             mockMvc.perform(get(PATIENTS).header(HttpHeaders.AUTHORIZATION, bearer(tampered)))
                     .andExpect(status().isUnauthorized());
         }

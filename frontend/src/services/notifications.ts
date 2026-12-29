@@ -1,7 +1,7 @@
 import { request } from '@/services/http'
 import type { Page } from '@/services/patients'
 
-export const NOTIFICATION_TYPES = ['APPOINTMENT_CONFIRMATION', 'APPOINTMENT_REMINDER', 'FOLLOW_UP'] as const
+export const NOTIFICATION_TYPES = ['APPOINTMENT_CONFIRMATION', 'APPOINTMENT_REMINDER', 'FOLLOW_UP', 'TREATMENT_CHECK'] as const
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
 
 export const NOTIFICATION_STATUSES = [
@@ -19,6 +19,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   APPOINTMENT_CONFIRMATION: 'Confirmation',
   APPOINTMENT_REMINDER: 'Appointment reminder',
   FOLLOW_UP: 'Follow-up reminder',
+  TREATMENT_CHECK: 'Treatment check',
 }
 
 export const NOTIFICATION_STATUS_LABELS: Record<NotificationStatus, string> = {

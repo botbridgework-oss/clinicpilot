@@ -159,6 +159,7 @@ export function MessagesPage() {
                 <MessageRow
                   key={item.id}
                   item={item}
+                  simulated={provider.data?.simulated ?? false}
                   retrying={retry.isPending && retry.variables === item.id}
                   onRetry={handleRetry}
                 />
@@ -216,10 +217,12 @@ function ProviderBanner({ provider }: { provider: ProviderStatus | undefined }) 
 
 function MessageRow({
   item,
+  simulated,
   retrying,
   onRetry,
 }: {
   item: NotificationItem
+  simulated: boolean
   retrying: boolean
   onRetry: (item: NotificationItem) => void
 }) {
@@ -236,6 +239,12 @@ function MessageRow({
           {NOTIFICATION_TYPE_LABELS[item.type]} · <span className="tabular-nums">{formatPhone(item.recipientPhone)}</span>
         </p>
         <p className="mt-0.5 text-sm text-muted-foreground">{timeline(item)}</p>
+        {/* Simulated messages never reach a phone, so the patient's page is opened from here. */}
+        {simulated && item.type === 'TREATMENT_CHECK' && item.params[2] && (
+          <Link to={`/feeling/${item.params[2]}`} target="_blank" className="mt-0.5 inline-block text-sm text-primary hover:underline">
+            Open the patient's page (demo)
+          </Link>
+        )}
         {item.errorMessage && (
           <p className={cn('mt-1 text-sm', item.status === 'FAILED' ? 'text-destructive' : 'text-muted-foreground')}>
             {item.status === 'FAILED' ? 'Failed: ' : item.status === 'PENDING' ? 'Last attempt failed: ' : ''}

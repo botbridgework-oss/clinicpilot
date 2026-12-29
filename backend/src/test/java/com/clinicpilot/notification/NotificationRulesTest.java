@@ -29,7 +29,8 @@ class NotificationRulesTest {
     class Templates {
 
         private final MessageTemplates templates = new MessageTemplates(new ClinicPilotProperties.Templates(
-                "appointment_confirmation", "appointment_reminder", "follow_up_reminder", "en"));
+                "appointment_confirmation", "appointment_reminder", "follow_up_reminder", "treatment_check",
+                "en"));
 
         @Test
         void confirmationAndReminderCarryNameClinicDateAndTime() {
@@ -59,7 +60,8 @@ class NotificationRulesTest {
 
         @Test
         void thereIsNoWayToPassMedicalDetailsIntoAMessage() {
-            // The builders take only a name, a clinic, a date, a time and a phone.
+            // The builders take only a name, a clinic, a date, a time, a phone and
+            // (treatment check) the random token of a private link.
             // If someone adds a parameter for anything else, this fails and makes
             // them think about whether it belongs in a WhatsApp message.
             for (var method : MessageTemplates.class.getDeclaredMethods()) {
@@ -69,7 +71,7 @@ class NotificationRulesTest {
                 assertThat(java.util.List.of(method.getParameterTypes()))
                         .as("parameters of %s", method.getName())
                         .isSubsetOf(String.class, LocalDate.class, LocalTime.class);
-                assertThat(method.getParameterCount()).as("parameter count of %s", method.getName()).isEqualTo(4);
+                assertThat(method.getParameterCount()).as("parameter count of %s", method.getName()).isLessThanOrEqualTo(4);
             }
         }
 

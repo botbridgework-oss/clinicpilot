@@ -30,7 +30,8 @@ public record ClinicPilotProperties(Jwt jwt, Phone phone, Login login, WhatsApp 
     }
 
     /** Names of the templates approved in WhatsApp Manager, and their language code. */
-    public record Templates(String confirmation, String reminder, String followUp, String language) {
+    public record Templates(String confirmation, String reminder, String followUp, String treatmentCheck,
+                            String language) {
     }
 
     /**

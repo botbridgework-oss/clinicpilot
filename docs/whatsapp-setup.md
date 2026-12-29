@@ -15,6 +15,7 @@ How to connect Vaidyora to the Meta WhatsApp Cloud API, and how to run it withou
 | Appointment confirmation | As soon as a time is booked | `appointment_confirmation` |
 | Appointment reminder | 24 hours before the appointment | `appointment_reminder` |
 | Follow-up reminder | 10:00 on the day before the follow-up date set when a visit is completed | `follow_up_reminder` |
+| Treatment check | 10:00 on the day after the longest course of 14 days or less on a signed prescription ends. Only for clinics whose owner switched it on (Patient Recall page) | `treatment_check` |
 
 Rules that always apply:
 
@@ -155,6 +156,16 @@ Hello {{1}}, {{2}} reminds you that your follow-up visit is due on {{3}}. To boo
 | `appointment_confirmation` | Patient name | Clinic name | Date, e.g. `Tue, 16 Mar 2027` | Time, e.g. `9:15 AM` |
 | `appointment_reminder` | Patient name | Clinic name | Date | Time |
 | `follow_up_reminder` | Patient name | Clinic name | Follow-up date | Clinic phone |
+
+**`treatment_check`** (optional: only needed if a clinic uses the treatment check)
+
+```
+Hello {{1}}, {{2}} would like to know how you are feeling after your recent visit. Tap to answer: https://<your-website>/feeling/{{3}} (it takes a few seconds). Reply STOP to stop receiving messages from us.
+```
+
+Replace `<your-website>` with the address patients open. `{{1}}` is the patient name, `{{2}}` the clinic name
+and `{{3}}` the last part of the patient's private link. The startup check does not look for this template. Its
+name can be changed with `WHATSAPP_TEMPLATE_TREATMENT_CHECK`.
 
 When Meta asks for sample values, use the examples above with an invented name. You may reword the text, but
 keep the four variables in the same order and do not add medical wording. Template names can be changed with

@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 
 import { Pagination } from '@/components/Pagination'
 import { RecallActionDialog, type RecallAction } from '@/components/recalls/RecallDialogs'
+import { TreatmentCheckPanel } from '@/components/recalls/TreatmentCheckPanel'
 import { EmptyState, ErrorState } from '@/components/StateViews'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -175,6 +176,8 @@ export function RecallsPage() {
           </div>
         </div>
       </header>
+
+      <TreatmentCheckPanel />
 
       <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Category">
         {CATEGORIES.map((category) => {

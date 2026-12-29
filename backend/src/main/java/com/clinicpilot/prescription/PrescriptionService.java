@@ -45,6 +45,7 @@ import com.clinicpilot.prescription.pdf.PrescriptionPdf;
 import com.clinicpilot.security.CurrentUser;
 import com.clinicpilot.security.tenant.TenantContext;
 import com.clinicpilot.staff.StaffUser;
+import com.clinicpilot.treatmentcheck.TreatmentCheckPlanner;
 
 /**
  * Prescriptions: drafted and signed by the doctor of the visit, read by the
@@ -67,17 +68,19 @@ public class PrescriptionService {
     private final AuditLogger audit;
     private final ReminderPlanner reminders;
     private final RecallService recalls;
+    private final TreatmentCheckPlanner treatmentChecks;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
     public PrescriptionService(PrescriptionRepository prescriptions, AppointmentRepository appointments,
                                AuditLogger audit, ReminderPlanner reminders, RecallService recalls,
-                               JdbcTemplate jdbc, Clock clock) {
+                               TreatmentCheckPlanner treatmentChecks, JdbcTemplate jdbc, Clock clock) {
         this.prescriptions = prescriptions;
         this.appointments = appointments;
         this.audit = audit;
         this.reminders = reminders;
         this.recalls = recalls;
+        this.treatmentChecks = treatmentChecks;
         this.jdbc = jdbc;
         this.clock = clock;
     }
@@ -238,6 +241,10 @@ public class PrescriptionService {
             recalls.consultationCompleted(visit, new FollowUpDetails(prescription.getFollowUpDate(),
                     prescription.getFollowUpInstructions(), prescription.getFollowUpReminderDays()), user);
         }
+        // If the clinic uses it: ask how they feel once a short course ends.
+        treatmentChecks.prescriptionSigned(visit, LocalDate.now(clock),
+                prescription.getItems().stream().map(item -> item.toLine().duration()).toList(),
+                prescription.getFollowUpDate());
         return toResponse(prescription, user);
     }
 

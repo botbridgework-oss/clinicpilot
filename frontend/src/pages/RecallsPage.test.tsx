@@ -42,6 +42,18 @@ vi.mock('@/services/recalls', async (importOriginal) => ({
   reopenRecall: vi.fn(),
 }))
 
+vi.mock('@/services/treatmentChecks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/treatmentChecks')>()),
+  getTreatmentChecks: vi.fn(() =>
+    Promise.resolve({
+      enabled: false,
+      whatsappEnabled: true,
+      counts: { asked: 0, better: 0, same: 0, worse: 0 },
+      attention: [],
+    }),
+  ),
+}))
+
 const dashboardMock = vi.mocked(getRecallDashboard)
 const listDoctorsMock = vi.mocked(listDoctors)
 

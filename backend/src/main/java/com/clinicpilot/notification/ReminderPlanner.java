@@ -144,6 +144,24 @@ public class ReminderPlanner {
         }
     }
 
+    /**
+     * Asks the patient on {@code askOn} how they feel after their treatment.
+     *
+     * @return true if a message was queued; false on the same terms as {@link #followUpSet}
+     */
+    @Transactional
+    public boolean treatmentCheck(Appointment appointment, LocalDate askOn, String linkToken) {
+        Patient patient = appointment.getPatient();
+        Instant sendAt = askOn.atTime(settings.followUpSendTime()).atZone(ClockConfig.CLINIC_ZONE).toInstant();
+        if (!shouldMessage(patient) || !sendAt.isAfter(clock.instant())
+                || notifications.existsLive(appointment.getId(), NotificationType.TREATMENT_CHECK)) {
+            return false;
+        }
+        queue(patient, appointment.getId(), NotificationType.TREATMENT_CHECK,
+                templates.treatmentCheck(patient.getFullName(), clinic().name(), linkToken), sendAt);
+        return true;
+    }
+
     private boolean shouldMessage(Patient patient) {
         return provider.isEnabled() && patient.isWhatsappOptIn();
     }

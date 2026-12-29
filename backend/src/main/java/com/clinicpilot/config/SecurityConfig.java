@@ -56,6 +56,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/doctors", "/api/v1/public/doctors/*").permitAll()
                         // A doctor registering a new clinic has no login yet.
                         .requestMatchers("/api/v1/public/signup", "/api/v1/public/signup/**").permitAll()
+                        // How the patient feels after treatment; the token in the path is the key.
+                        .requestMatchers("/api/v1/public/treatment-checks/*").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Liveness and database connection check. Details are
                         // shown only where management.endpoint.health.show-details allows.

@@ -23,6 +23,7 @@ import com.clinicpilot.recall.RecallDtos.FollowUpDetails;
 import com.clinicpilot.recall.RecallDtos.FollowUpRequest;
 import com.clinicpilot.recall.RecallDtos.FollowUpResponse;
 import com.clinicpilot.security.CurrentUser;
+import com.clinicpilot.treatmentcheck.TreatmentCheckPlanner;
 
 /**
  * Records the follow-up a doctor asks for when a consultation ends, as a
@@ -43,17 +44,20 @@ public class RecallService {
     private final ReminderPlanner reminders;
     private final RecallStatusService statuses;
     private final RecallReminderService recallReminders;
+    private final TreatmentCheckPlanner treatmentChecks;
     private final AuditLogger audit;
     private final Clock clock;
 
     public RecallService(PatientRecallRepository recalls, AppointmentRepository appointments,
                          ReminderPlanner reminders, RecallStatusService statuses,
-                         RecallReminderService recallReminders, AuditLogger audit, Clock clock) {
+                         RecallReminderService recallReminders, TreatmentCheckPlanner treatmentChecks,
+                         AuditLogger audit, Clock clock) {
         this.recalls = recalls;
         this.appointments = appointments;
         this.reminders = reminders;
         this.statuses = statuses;
         this.recallReminders = recallReminders;
+        this.treatmentChecks = treatmentChecks;
         this.audit = audit;
         this.clock = clock;
     }
@@ -84,6 +88,7 @@ public class RecallService {
     public void patientChanged(UUID patientId) {
         statuses.refreshPatient(patientId);
         recallReminders.syncPatient(patientId);
+        treatmentChecks.patientChanged(patientId);
     }
 
     /** The follow-up of a visit, or {@code required: false} when it has none. */

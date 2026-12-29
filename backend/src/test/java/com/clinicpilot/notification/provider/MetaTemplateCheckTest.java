@@ -14,7 +14,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 class MetaTemplateCheckTest {
 
     private static final ClinicPilotProperties.Templates TEMPLATES = new ClinicPilotProperties.Templates(
-            "appointment_confirmation", "appointment_reminder", "follow_up_reminder", "en");
+            "appointment_confirmation", "appointment_reminder", "follow_up_reminder", "treatment_check",
+                "en");
 
     private static JsonNode answer(String data) throws Exception {
         return new ObjectMapper().readTree("{\"data\": [" + data + "]}");

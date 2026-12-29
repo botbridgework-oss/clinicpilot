@@ -82,6 +82,7 @@ clinicpilot:
       confirmation: ${WHATSAPP_TEMPLATE_CONFIRMATION:appointment_confirmation}
       reminder: ${WHATSAPP_TEMPLATE_REMINDER:appointment_reminder}
       follow-up: ${WHATSAPP_TEMPLATE_FOLLOW_UP:follow_up_reminder}
+      treatment-check: ${WHATSAPP_TEMPLATE_TREATMENT_CHECK:treatment_check}
       language: ${WHATSAPP_TEMPLATE_LANGUAGE:en}
     meta:
       api-base-url: https://graph.facebook.com

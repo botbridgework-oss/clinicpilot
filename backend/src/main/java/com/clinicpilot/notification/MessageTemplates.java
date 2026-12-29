@@ -63,6 +63,15 @@ public class MessageTemplates {
                 List.of(clean(patientName), clean(clinicName), DATE.format(followUpDate), clean(clinicPhone)));
     }
 
+    /**
+     * {{1}} patient name, {{2}} clinic name, {{3}} the last part of the patient's
+     * private link. Says nothing about the illness or the medicine.
+     */
+    public Message treatmentCheck(String patientName, String clinicName, String linkToken) {
+        return new Message(templates.treatmentCheck(), templates.language(),
+                List.of(clean(patientName), clean(clinicName), linkToken));
+    }
+
     private static String clean(String value) {
         String singleLine = value == null ? "" : value.replaceAll("\\s+", " ").trim();
         return singleLine.length() <= MAX_PARAM_LENGTH ? singleLine : singleLine.substring(0, MAX_PARAM_LENGTH).trim();

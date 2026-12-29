@@ -11,6 +11,7 @@ import { ContactPage } from '@/pages/ContactPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { DoctorPage } from '@/pages/DoctorPage'
 import { FeaturesPage } from '@/pages/FeaturesPage'
+import { FeelingPage } from '@/pages/FeelingPage'
 import { FindDoctorPage } from '@/pages/FindDoctorPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ManageBookingPage } from '@/pages/ManageBookingPage'
@@ -46,6 +47,8 @@ export function App() {
       <Route path="/dr/:slug" element={<DoctorPage />} />
       <Route path="/book/:token" element={<PublicBookingPage />} />
       <Route path="/booking/:manageToken" element={<ManageBookingPage />} />
+      {/* Public: "how are you feeling?", from the patient's WhatsApp message. */}
+      <Route path="/feeling/:token" element={<FeelingPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />

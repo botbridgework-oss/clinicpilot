@@ -10,19 +10,33 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 /** Sends through Brevo's HTTPS API, which works on hosts that block SMTP. */
 class BrevoMailer implements SignupMailer {
 
     static final String URL = "https://api.brevo.com/v3/smtp/email";
 
+    private static final ObjectMapper JSON = new ObjectMapper();
     private static final Logger log = LoggerFactory.getLogger(BrevoMailer.class);
 
     private final RestClient client;
+    private final String url;
     private final SignupProperties settings;
+    private final String apiKey;
+    private final String senderEmail;
 
     BrevoMailer(RestClient.Builder builder, SignupProperties settings) {
+        this(builder, settings, URL);
+    }
+
+    BrevoMailer(RestClient.Builder builder, SignupProperties settings, String url) {
         this.client = builder.build();
+        this.url = url;
         this.settings = settings;
+        this.apiKey = tidy(settings.brevoApiKey());
+        this.senderEmail = tidy(settings.senderEmail());
     }
 
     @Override
@@ -35,23 +49,43 @@ class BrevoMailer implements SignupMailer {
         // Nothing the registering person typed goes in the text: anyone can
         // enter someone else's address, and must not get to write to them.
         Map<String, Object> body = Map.of(
-                "sender", Map.of("name", settings.senderName(), "email", settings.senderEmail()),
+                "sender", Map.of("name", settings.senderName(), "email", senderEmail),
                 "to", List.of(Map.of("email", email)),
                 "subject", "Your Vaidyora verification code",
                 "textContent", "Your Vaidyora verification code is " + code + ".\n\n"
                         + "It is valid for " + SignupService.CODE_MINUTES + " minutes. Do not share it with anyone.\n\n"
                         + "If you did not register a clinic, ignore this email.");
         try {
-            client.post().uri(URL).header("api-key", settings.brevoApiKey())
-                    .contentType(MediaType.APPLICATION_JSON).body(body)
+            client.post().uri(url).header("api-key", apiKey)
+                    .contentType(MediaType.APPLICATION_JSON).body(json(body))
                     .retrieve().toBodilessEntity();
         } catch (RestClientResponseException e) {
-            // The address and the code stay out of the log.
-            log.error("Brevo refused a verification email: HTTP {}", e.getStatusCode().value());
+            log.error("Brevo refused a verification email: HTTP {} {}", e.getStatusCode().value(), reason(e));
             throw new MailFailedException("refused");
         } catch (RestClientException e) {
             log.error("Brevo could not be reached: {}", e.getClass().getSimpleName());
             throw new MailFailedException("unreachable");
         }
+    }
+
+    /** As bytes, so the request states its length; an object would be streamed in chunks of unknown length. */
+    private static byte[] json(Map<String, Object> body) {
+        try {
+            return JSON.writeValueAsBytes(body);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Brevo's explanation, without email addresses: they stay out of the log. */
+    private static String reason(RestClientResponseException e) {
+        String text = e.getResponseBodyAsString().replaceAll("[^\\s\"'<>]+@[^\\s\"'<>]+", "(address)")
+                .replaceAll("\\s+", " ");
+        return text.substring(0, Math.min(text.length(), 300));
+    }
+
+    /** Settings pasted into a hosting dashboard often bring spaces, a line break or quotes along. */
+    private static String tidy(String value) {
+        return value == null ? null : value.strip().replaceAll("^[\"']+|[\"']+$", "").strip();
     }
 }

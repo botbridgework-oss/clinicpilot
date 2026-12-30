@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Play } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
@@ -9,6 +9,7 @@ import { Alert } from '@/components/StateViews'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/hooks/useAuth'
+import { DEMO_LENGTH } from '@/lib/demo'
 import { TONES } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/services/http'
@@ -55,7 +56,16 @@ export function LoginPage() {
             </>
           }
           text="Appointments, queue, prescriptions, billing and follow-ups for doctors and reception."
-        />
+        >
+          <Link
+            to="/demo"
+            className="mt-6 inline-flex h-12 items-center gap-2.5 rounded-md bg-white px-6 font-semibold text-brand-deep transition-colors hover:bg-[#c9f0e8] focus-visible:outline-white"
+          >
+            <Play className="size-5 fill-current" aria-hidden="true" />
+            Watch the demo
+            <span className="font-normal">({DEMO_LENGTH})</span>
+          </Link>
+        </SiteHero>
         <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-8">
           {/* The sign-in card comes first on phones, and sits on the right on large screens. */}
           <div className="grid gap-8 lg:grid-cols-[1fr_24rem]">

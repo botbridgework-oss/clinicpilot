@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 
 const PAGES = [
   { to: '/features', label: 'Features' },
+  { to: '/demo', label: 'Watch the demo' },
   { to: '/find-a-doctor', label: 'Find a doctor' },
   { to: '/contact', label: 'Contact' },
 ]
@@ -251,6 +252,7 @@ function SiteFooter() {
           </div>
           <FooterColumn title="Product">
             <FooterLink to="/features">All features</FooterLink>
+            <FooterLink to="/demo">Demo video</FooterLink>
             <FooterLink to="/find-a-doctor">Find a doctor</FooterLink>
             <FooterLink to="/features#how-to-start">How to start</FooterLink>
             <FooterLink to="/features#questions">Common questions</FooterLink>

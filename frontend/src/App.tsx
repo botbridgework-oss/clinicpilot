@@ -10,6 +10,7 @@ import { BookAppointmentPage } from '@/pages/BookAppointmentPage'
 import { ClinicSettingsPage } from '@/pages/ClinicSettingsPage'
 import { ContactPage } from '@/pages/ContactPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { DemoPage } from '@/pages/DemoPage'
 import { DoctorPage } from '@/pages/DoctorPage'
 import { FeaturesPage } from '@/pages/FeaturesPage'
 import { FeelingPage } from '@/pages/FeelingPage'
@@ -41,6 +42,7 @@ export function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register-clinic" element={<RegisterClinicPage />} />
         <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/demo" element={<DemoPage />} />
         <Route path="/find-a-doctor" element={<FindDoctorPage />} />
         <Route path="/contact" element={<ContactPage />} />
       </Route>

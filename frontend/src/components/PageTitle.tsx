@@ -6,6 +6,7 @@ import { navigationFor } from '@/lib/navigation'
 const PUBLIC: Record<string, string> = {
   '/login': 'Clinisutra: clinic software for doctors in India',
   '/features': 'Features: appointments, queue, prescriptions and billing | Clinisutra',
+  '/demo': 'Watch the demo: how Clinisutra works | Clinisutra',
   '/find-a-doctor': 'Find a doctor and book online | Clinisutra',
   '/register-clinic': 'Register your clinic | Clinisutra',
   '/contact': 'Contact us | Clinisutra',

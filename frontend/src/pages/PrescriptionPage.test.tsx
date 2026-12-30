@@ -9,6 +9,7 @@ import {
   toContent,
   toDraftForm,
 } from '@/components/prescriptions/prescriptionDraft'
+import { COMMON_MEDICINES } from '@/components/prescriptions/commonMedicines'
 import { buildMedicineOptions, searchMedicines } from '@/components/prescriptions/medicineSearch'
 import { PrescriptionPage, VisitPrescriptionPage } from '@/pages/PrescriptionPage'
 import { ApiError } from '@/services/http'
@@ -122,7 +123,7 @@ describe('medicine name suggestions', () => {
 
     await user.type(await screen.findByLabelText('Medicine'), 'p')
     await waitFor(() => expect(names()[0]).toBe('Pzz Synthetic Brand'))
-    expect(names()).toHaveLength(8)
+    expect(names().length).toBeGreaterThan(8)
 
     await user.type(screen.getByLabelText('Medicine'), 'arac')
     expect(names()[0]).toBe('Paracetamol')
@@ -169,6 +170,38 @@ describe('medicine name suggestions', () => {
 
     expect(screen.getByLabelText('Medicine')).toHaveValue('parac')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('lists every match, drawing more rows as the doctor scrolls', async () => {
+    const own = Array.from({ length: 120 }, (_, i) => `Zqx Synthetic ${i}`)
+    getMock.mockResolvedValue(prescription())
+    medicinesMock.mockResolvedValue(own)
+    const user = userEvent.setup()
+    renderEditor()
+
+    await user.type(await screen.findByLabelText('Medicine'), 'zqx')
+    await waitFor(() => expect(names()).toHaveLength(50))
+    fireEvent.scroll(screen.getByRole('listbox'))
+    fireEvent.scroll(screen.getByRole('listbox'))
+    expect(names()).toEqual(own)
+  })
+
+  it('reaches the last match with the arrow keys', async () => {
+    getMock.mockResolvedValue(prescription())
+    medicinesMock.mockResolvedValue(Array.from({ length: 120 }, (_, i) => `Zqx Synthetic ${i}`))
+    const user = userEvent.setup()
+    renderEditor()
+
+    await user.type(await screen.findByLabelText('Medicine'), 'zqx')
+    await screen.findAllByRole('option')
+    await user.keyboard('{ArrowUp}{Enter}')
+    expect(screen.getByLabelText('Medicine')).toHaveValue('Zqx Synthetic 119')
+  })
+
+  it('has no repeated names in the built-in list', () => {
+    const keys = COMMON_MEDICINES.map((name) => name.trim().toLowerCase())
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(searchMedicines(buildMedicineOptions([]), 'crocin')).toEqual(['Crocin'])
   })
 
   it('searches thousands of names well within one frame', () => {

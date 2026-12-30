@@ -1,8 +1,11 @@
-import { useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type UIEvent } from 'react'
 
 import { searchMedicines, type MedicineOption } from '@/components/prescriptions/medicineSearch'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+
+/** Rows drawn at first, and added each time the end of the list comes near, so typing stays fast. */
+const ROWS = 50
 
 interface MedicineNameInputProps {
   id: string
@@ -24,6 +27,26 @@ export function MedicineNameInput({ id, value, options, onChange, onPicked }: Me
   const [active, setActive] = useState(-1)
   const matches = useMemo(() => (open ? searchMedicines(options, value) : []), [open, options, value])
   const showList = matches.length > 0
+  const [rows, setRows] = useState(ROWS)
+  const shown = matches.slice(0, Math.max(rows, active + 1))
+  const listRef = useRef<HTMLUListElement>(null)
+
+  // A new search starts again from the top of the list.
+  useEffect(() => {
+    setRows(ROWS)
+    if (listRef.current) listRef.current.scrollTop = 0
+  }, [matches])
+
+  useEffect(() => {
+    if (active >= 0) listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' })
+  }, [active])
+
+  function onScroll(event: UIEvent<HTMLUListElement>) {
+    const list = event.currentTarget
+    if (rows < matches.length && list.scrollHeight - list.scrollTop - list.clientHeight < 200) {
+      setRows(rows + ROWS)
+    }
+  }
 
   function close() {
     setOpen(false)
@@ -75,20 +98,24 @@ export function MedicineNameInput({ id, value, options, onChange, onPicked }: Me
       />
       {showList && (
         <ul
+          ref={listRef}
           id={listId}
           role="listbox"
+          onScroll={onScroll}
+          // Keeps focus in the input, so a click or a drag of the scroll bar does not close the list first.
+          onMouseDown={(event) => event.preventDefault()}
           aria-label="Medicine suggestions"
-          className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-border bg-card shadow-lg"
+          className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto overscroll-contain rounded-md border border-border bg-card shadow-lg"
         >
-          {matches.map((name, index) => (
+          {shown.map((name, index) => (
             <li
               key={name}
               id={`${listId}-${index}`}
               role="option"
               aria-selected={active === index}
+              aria-setsize={matches.length}
+              aria-posinset={index + 1}
               className={cn('cursor-pointer px-3 py-2 text-sm', active === index ? 'bg-muted' : 'hover:bg-muted/60')}
-              // Keeps focus in the input, so the click lands before the list closes.
-              onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(name)}
             >
               {name}

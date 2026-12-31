@@ -64,7 +64,7 @@ export function RegisterClinicPage() {
   const step = setupToken ? 3 : pending ? 2 : 1
   const titles = ['Your details', 'Verify your email', 'Your clinic']
   return (
-    <PublicShell title="Register your clinic" subtitle={`Step ${step} of 3: ${titles[step - 1]}`}>
+    <PublicShell title="Register your clinic" subtitle={`Step ${step} of 3: ${titles[step - 1]}`} poweredBy={false}>
       {availability.isPending ? (
         <div role="status" aria-label="Loading">
           <Skeleton className="h-64" />

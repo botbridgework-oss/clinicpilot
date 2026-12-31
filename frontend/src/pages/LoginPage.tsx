@@ -94,9 +94,14 @@ export function LoginPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="login-password" className="mb-1.5 block text-sm font-medium">
-                    Password
-                  </label>
+                  <div className="mb-1.5 flex items-baseline justify-between text-sm">
+                    <label htmlFor="login-password" className="font-medium">
+                      Password
+                    </label>
+                    <Link to="/forgot-password" className="font-medium text-primary hover:underline">
+                      Forgot password?
+                    </Link>
+                  </div>
                   <div className="relative">
                     <Input
                       id="login-password"

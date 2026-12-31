@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Mail, MapPin, Menu, Phone, Stethoscope, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, Mail, MapPin, Menu, MessageCircle, Phone, Stethoscope, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
@@ -6,7 +6,8 @@ import { BEAT, HeartbeatLine } from '@/components/HeartbeatLine'
 import { FEATURES } from '@/components/site/features'
 import { useAuth } from '@/hooks/useAuth'
 import { usePopover } from '@/hooks/usePopover'
-import { COMPANY, mailto } from '@/lib/company'
+import { COMPANY, mailto, whatsappLink } from '@/lib/company'
+import { SHOW_LEGAL } from '@/lib/legal'
 import { TONES } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 
@@ -48,6 +49,7 @@ export function SiteLayout() {
         <Outlet />
       </div>
       <SiteFooter />
+      <WhatsAppButton />
     </div>
   )
 }
@@ -286,11 +288,40 @@ function SiteFooter() {
           </FooterColumn>
         </div>
 
-        <p className="border-t border-white/15 pt-6 text-sm text-white/70">
-          © {new Date().getFullYear()} {COMPANY.name}
-        </p>
+        <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-6 text-sm text-white/70">
+          <p>
+            © {new Date().getFullYear()} {COMPANY.name}
+          </p>
+          {SHOW_LEGAL && (
+            <>
+              <Link to="/privacy" className={cn(FOCUS, 'hover:text-white')}>
+                Privacy policy
+              </Link>
+              <Link to="/terms" className={cn(FOCUS, 'hover:text-white')}>
+                Terms of use
+              </Link>
+            </>
+          )}
+        </div>
       </div>
     </footer>
+  )
+}
+
+/** Stays in the corner of every website page, once lib/company.ts has a number. */
+export function WhatsAppButton({ number }: { number?: string }) {
+  const link = whatsappLink('Hello, I have a question about Clinisutra for my clinic.', number)
+  if (!link) return null
+  return (
+    <a
+      href={link}
+      target="_blank"
+      rel="noreferrer"
+      className="fixed bottom-5 right-4 z-20 flex h-12 items-center gap-2 rounded-full bg-[#0b7a3b] px-5 font-semibold text-white shadow-lg transition-colors hover:bg-[#09632f] sm:right-6"
+    >
+      <MessageCircle className="size-5" aria-hidden="true" />
+      Chat on WhatsApp
+    </a>
   )
 }
 

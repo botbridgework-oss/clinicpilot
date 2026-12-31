@@ -4,6 +4,7 @@ import { SiteLayout } from '@/components/site/SiteLayout'
 import { useAuth } from '@/hooks/useAuth'
 import { PageTitle } from '@/components/PageTitle'
 import { AppLayout } from '@/layouts/AppLayout'
+import { PRIVACY, SHOW_LEGAL, TERMS } from '@/lib/legal'
 import { canOpen } from '@/lib/navigation'
 import { AppointmentsPage } from '@/pages/AppointmentsPage'
 import { BookAppointmentPage } from '@/pages/BookAppointmentPage'
@@ -15,6 +16,8 @@ import { DoctorPage } from '@/pages/DoctorPage'
 import { FeaturesPage } from '@/pages/FeaturesPage'
 import { FeelingPage } from '@/pages/FeelingPage'
 import { FindDoctorPage } from '@/pages/FindDoctorPage'
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage'
+import { LegalPage } from '@/pages/LegalPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { ManageBookingPage } from '@/pages/ManageBookingPage'
 import { MessagesPage } from '@/pages/MessagesPage'
@@ -45,6 +48,13 @@ export function App() {
         <Route path="/demo" element={<DemoPage />} />
         <Route path="/find-a-doctor" element={<FindDoctorPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        {SHOW_LEGAL && (
+          <>
+            <Route path="/privacy" element={<LegalPage title="Privacy policy" text="What we record, why, and who can see it." parts={PRIVACY} />} />
+            <Route path="/terms" element={<LegalPage title="Terms of use" text="What clinics can expect from us, and we from them." parts={TERMS} />} />
+          </>
+        )}
       </Route>
       {/* Public: what a patient's phone opens from the clinic's QR code. */}
       <Route path="/register/:token" element={<SelfRegistrationPage />} />

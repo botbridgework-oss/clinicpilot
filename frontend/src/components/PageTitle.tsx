@@ -9,6 +9,9 @@ const PUBLIC: Record<string, string> = {
   '/demo': 'Watch the demo: how Clinisutra works | Clinisutra',
   '/find-a-doctor': 'Find a doctor and book online | Clinisutra',
   '/register-clinic': 'Register your clinic | Clinisutra',
+  '/forgot-password': 'Forgot your password? | Clinisutra',
+  '/privacy': 'Privacy policy | Clinisutra',
+  '/terms': 'Terms of use | Clinisutra',
   '/contact': 'Contact us | Clinisutra',
 }
 

@@ -7,6 +7,7 @@ import { BookingForm } from '@/components/booking/BookingForm'
 import { HeartbeatLine } from '@/components/HeartbeatLine'
 import { Alert } from '@/components/StateViews'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PoweredBy } from '@/components/site/PoweredBy'
 import { COMPANY } from '@/lib/company'
 import { formatTime, WEEKDAY_SHORT } from '@/lib/datetime'
 import { initials } from '@/lib/navigation'
@@ -142,7 +143,7 @@ export function openingHours(hours: Doctor['hours']): { days: string; times: str
   }))
 }
 
-/** For patients: the way to other doctors, and nothing about selling the product to clinics. */
+/** For patients: the way to other doctors, with only a small line about the product for other clinics. */
 function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -161,7 +162,8 @@ function Frame({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-10">{children}</main>
       <footer className="border-t border-border px-4 py-6 text-center text-sm text-muted-foreground">
-        In an emergency, call 112 or go to the nearest hospital.
+        <p className="mb-2">In an emergency, call 112 or go to the nearest hospital.</p>
+        <PoweredBy />
       </footer>
     </div>
   )

@@ -1,3 +1,5 @@
+import { COMPANY } from '@/lib/company'
+
 /** Opens a plain page with a heading and the code, and prints it. */
 export function printQrPoster(poster: {
   title: string
@@ -29,6 +31,7 @@ export function printQrPoster(poster: {
     line('p', poster.lead, '20px'),
     image,
     line('p', poster.foot, '18px'),
+    line('p', `Powered by ${COMPANY.name} · www.clinisutra.com`, '13px'),
   )
   image.onload = () => {
     page.focus()

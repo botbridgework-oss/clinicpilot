@@ -48,13 +48,26 @@ class BrevoMailer implements SignupMailer {
     public void sendCode(String email, String code) {
         // Nothing the registering person typed goes in the text: anyone can
         // enter someone else's address, and must not get to write to them.
+        send(email, "Your Clinisutra verification code",
+                "Your Clinisutra verification code is " + code + ".\n\n"
+                        + "It is valid for " + SignupService.CODE_MINUTES + " minutes. Do not share it with anyone.\n\n"
+                        + "If you did not register a clinic, ignore this email.");
+    }
+
+    @Override
+    public void sendPasswordCode(String email, String code) {
+        send(email, "Your Clinisutra password reset code",
+                "Your code to set a new Clinisutra password is " + code + ".\n\n"
+                        + "It is valid for 10 minutes. Do not share it with anyone; we never ask for it.\n\n"
+                        + "If you did not ask for this, ignore this email. Your password has not changed.");
+    }
+
+    private void send(String email, String subject, String text) {
         Map<String, Object> body = Map.of(
                 "sender", Map.of("name", settings.senderName(), "email", senderEmail),
                 "to", List.of(Map.of("email", email)),
-                "subject", "Your Clinisutra verification code",
-                "textContent", "Your Clinisutra verification code is " + code + ".\n\n"
-                        + "It is valid for " + SignupService.CODE_MINUTES + " minutes. Do not share it with anyone.\n\n"
-                        + "If you did not register a clinic, ignore this email.");
+                "subject", subject,
+                "textContent", text);
         try {
             client.post().uri(url).header("api-key", apiKey)
                     .contentType(MediaType.APPLICATION_JSON).body(json(body))

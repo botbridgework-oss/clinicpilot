@@ -67,6 +67,11 @@ class SignupMailConfig {
         public void sendCode(String email, String code) {
             throw new MailFailedException("no email service");
         }
+
+        @Override
+        public void sendPasswordCode(String email, String code) {
+            throw new MailFailedException("no email service");
+        }
     }
 
     private static class LogMailer implements SignupMailer {
@@ -78,6 +83,11 @@ class SignupMailConfig {
         @Override
         public void sendCode(String email, String code) {
             log.info("DEMO: clinic registration code for {} is {}", email, code);
+        }
+
+        @Override
+        public void sendPasswordCode(String email, String code) {
+            log.info("DEMO: password reset code for {} is {}", email, code);
         }
     }
 }

@@ -56,6 +56,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/doctors", "/api/v1/public/doctors/*").permitAll()
                         // A doctor registering a new clinic has no login yet.
                         .requestMatchers("/api/v1/public/signup", "/api/v1/public/signup/**").permitAll()
+                        // Someone who forgot their password cannot sign in; the emailed code is the key.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/public/password-reset", "/api/v1/public/password-reset/*").permitAll()
                         // How the patient feels after treatment; the token in the path is the key.
                         .requestMatchers("/api/v1/public/treatment-checks/*").permitAll()
                         .requestMatchers("/error").permitAll()

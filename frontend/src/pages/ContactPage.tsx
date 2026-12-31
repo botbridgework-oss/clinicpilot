@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 const TOPICS: { title: string; text: string; subject: string; icon: LucideIcon; tone: Tone }[] = [
   { title: 'Starting with a new clinic', text: 'Questions before you register, or a demonstration.', subject: 'New clinic enquiry', icon: Building2, tone: 'teal' },
-  { title: 'Help with signing in', text: 'Clinic owners who are locked out or forgot their password.', subject: 'Help signing in', icon: KeyRound, tone: 'violet' },
+  { title: 'Help with signing in', text: 'Clinic owners who cannot sign in, even after “Forgot password?”.', subject: 'Help signing in', icon: KeyRound, tone: 'violet' },
   { title: 'Something is not working', text: 'Tell us the page and what you were doing.', subject: 'Problem report', icon: LifeBuoy, tone: 'orange' },
 ]
 

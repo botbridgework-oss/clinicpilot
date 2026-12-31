@@ -1,5 +1,7 @@
 # Links sent to one patient, and pages behind the login, stay out of search results.
 User-agent: *
+# Google must be able to load the doctor list and doctor pages it is shown.
+Allow: /api/v1/public/doctors
 Disallow: /api/
 Disallow: /booking/
 Disallow: /feeling/
